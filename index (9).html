@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="IRONFORM"/>
+<meta name="theme-color" content="#F0A04B"/>
+<title>IRONFORM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+:root{
+  --bg:#F5F0E8; --surface:#EDE5D4; --surface-press:#DDD2BA; --line:#D9CFB8;
+  --ink:#2B1D12; --ink-press:#1A1008; --muted:#6B5A48; --ring:#C9BFA6; --ok:#2D5A3D;
+  --band:#F0A04B; --band-btn:#E38E33; --band-btn-press:#D77F26; --band-track:#D98C35;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body,#root{height:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/24px 'Zilla Slab',Georgia,serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;text-align:inherit}
+.app{min-height:100%;max-width:480px;margin:0 auto;position:relative}
+.pad{padding:0 24px}
+.has-tabs{padding-bottom:112px}
+.has-pin{padding-bottom:136px}
+
+.cap{font-size:13px;line-height:16px;color:var(--muted)}
+.capb{font-size:13px;line-height:16px;font-weight:500}
+.h{font-size:25px;line-height:32px;font-weight:500;margin-left:-1px}
+.num{font-size:20px;line-height:24px;font-weight:500}
+.disp{font-size:31px;line-height:40px;font-weight:500}
+.m{font-weight:500}
+.wm{font-weight:500;letter-spacing:2px}
+.center-t{text-align:center}
+.between{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.flex{display:flex}.gap8{gap:8px}.grow{flex:1;min-width:0}
+.mt8{margin-top:8px}.mt16{margin-top:16px}.mt24{margin-top:24px}.mt32{margin-top:32px}.mt48{margin-top:48px}
+.mb8{margin-bottom:8px}
+.ok{color:var(--ok)}
+
+.band{background:var(--band);padding:max(24px,calc(env(safe-area-inset-top,0px) + 2px)) 24px 24px}
+.nv{display:flex;align-items:center;justify-content:space-between;height:48px;gap:8px}
+.bar{height:8px;border-radius:4px;background:var(--surface);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--ink);border-radius:4px;transition:width .4s ease-out}
+.band .bar{background:var(--band-track)}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;border-radius:8px;font-weight:500;text-align:center;transition:background-color 150ms ease-out,transform 150ms ease-out}
+.btn:active,.hbtn:active,.sq:active{transform:scale(.98)}
+.btn:disabled{opacity:.4}
+.btn-pri{background:var(--ink);color:var(--bg)}.btn-pri:active{background:var(--ink-press)}
+.btn-sec{background:var(--surface)}.btn-sec:active{background:var(--surface-press)}
+.hbtn{height:48px;padding:0 16px;border-radius:8px;background:var(--band-btn);font-weight:500;display:flex;align-items:center;gap:8px;white-space:nowrap;transition:background-color 150ms ease-out,transform 150ms ease-out}
+.hbtn:active{background:var(--band-btn-press)}
+.sq{width:48px;height:48px;border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none;transition:background-color 150ms ease-out,transform 150ms ease-out}
+.sq:active{background:var(--surface-press)}
+.sq.big{width:56px;height:56px;font-size:25px}
+.sq.wide{width:auto;padding:0 16px;font-size:16px;font-weight:500}
+.link{height:48px;padding:0 8px;font-size:13px;line-height:16px;color:var(--muted);display:flex;align-items:center}
+
+.rw{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;width:100%;border-bottom:1px solid var(--line)}
+.rw:last-child{border-bottom:0}
+.rw.hit:active{background:var(--surface)}
+.rw>.r{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;line-height:16px;flex:none}
+.rw.pick{padding:0 16px;border-radius:8px;border-bottom-color:transparent}
+.rw.pick.on{background:var(--surface)}
+
+.in{display:block;width:100%;height:48px;border-radius:8px;background:var(--surface);border:0;padding:0 16px;outline:none;appearance:none;-webkit-appearance:none}
+.in::placeholder{color:var(--muted)}
+.in:focus{box-shadow:inset 0 0 0 2px var(--ink)}
+select.in{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%232B1D12' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:44px}
+.field{margin-top:16px}.field>.cap{margin-bottom:8px}
+
+.seg{display:flex;gap:8px}
+.seg>button,.chip{flex:1;height:48px;border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:500;text-align:center;transition:background-color 150ms ease-out,transform 150ms ease-out}
+.seg>button:active,.chip:active{transform:scale(.98)}
+.seg>button.on,.chip.on{background:var(--ink);color:var(--bg)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+.set{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;border-radius:8px;color:var(--muted);box-shadow:inset 0 -1px 0 var(--line)}
+.set:last-child{box-shadow:none}
+.set.cur{background:var(--surface);color:var(--ink);font-weight:500;box-shadow:none}
+.set-l{display:flex;align-items:center;gap:16px;height:56px;flex:1}
+.dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--ring);flex:none;display:flex;align-items:center;justify-content:center}
+.dot.cur{border-color:var(--ink)}
+.dot.done{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.wval{width:100%;text-align:center;background:none;border:0;outline:none;font-size:31px;line-height:40px;font-weight:500;padding:0}
+
+.scrim{position:fixed;inset:0;background:rgba(43,29,18,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.scrim.mid{align-items:center;padding:24px}
+.sheet{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:24px 24px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.dialog{width:100%;max-width:432px;background:var(--bg);border-radius:16px;padding:24px}
+.ar{display:flex;align-items:center;gap:16px;width:100%;height:56px;padding:0 16px;border-radius:8px;transition:background-color 150ms ease-out}
+.ar:active{background:var(--surface)}
+.ar .r{margin-left:auto;font-size:13px;line-height:16px;color:var(--muted)}
+
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:0 16px env(safe-area-inset-bottom,0px);z-index:20}
+.tabs button{width:80px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);font-size:13px;line-height:16px;text-align:center}
+.tabs button.on{color:var(--ink);font-weight:500}
+.pin{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:16px 24px calc(env(safe-area-inset-bottom,0px) + 24px);background:var(--bg);z-index:20}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 120px);background:var(--ink);color:var(--bg);height:48px;padding:0 24px;border-radius:8px;display:flex;align-items:center;font-weight:500;z-index:70;white-space:nowrap}
+.sk{background:var(--surface);border-radius:8px}
+.sk-o{background:var(--band-track);border-radius:8px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef}=React;
+
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyCQDJhJFUCuTQrymlmOx3Sgv54UUrMPekY",
+  authDomain:"trainerdata-c5e64.firebaseapp.com",
+  projectId:"trainerdata-c5e64",
+  storageBucket:"trainerdata-c5e64.firebasestorage.app",
+  messagingSenderId:"71847069277",
+  appId:"1:71847069277:web:2dde9bfd125c5d6c466fb4",
+};
+if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+const auth=firebase.auth();
+const db=firebase.firestore();
+const gProvider=new firebase.auth.GoogleAuthProvider();
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+
+const fb={
+  getProfile:      async (u)=>{ const d=await db.collection("users").doc(u).get(); return d.exists?d.data():null; },
+  setProfile:      async (u,data)=>db.collection("users").doc(u).set(data,{merge:true}),
+  getWorkouts:     async (u)=>{ const s=await db.collection("users").doc(u).collection("workouts").orderBy("date").get(); return s.docs.map(d=>({...d.data(),_id:d.id})); },
+  addWorkout:      async (u,w)=>{ const r=await db.collection("users").doc(u).collection("workouts").add(w); return r.id; },
+  updateWorkout:   async (u,id,w)=>db.collection("users").doc(u).collection("workouts").doc(id).set(w,{merge:true}),
+  deleteWorkout:   async (u,id)=>db.collection("users").doc(u).collection("workouts").doc(id).delete(),
+  getCustomExs:    async (u)=>{ const s=await db.collection("users").doc(u).collection("customExercises").get(); return s.docs.map(d=>({...d.data(),_fid:d.id})); },
+  addCustomEx:     async (u,ex)=>{ const r=await db.collection("users").doc(u).collection("customExercises").add(ex); return r.id; },
+  updateCustomEx:  async (u,fid,data)=>db.collection("users").doc(u).collection("customExercises").doc(fid).set(data,{merge:true}),
+  deleteCustomEx:  async (u,fid)=>db.collection("users").doc(u).collection("customExercises").doc(fid).delete(),
+  getLiftGoals:    async (u)=>{ const s=await db.collection("users").doc(u).collection("liftGoals").get(); return s.docs.map(d=>({...d.data(),_id:d.id})); },
+  addLiftGoal:     async (u,g)=>{ const r=await db.collection("users").doc(u).collection("liftGoals").add(g); return r.id; },
+  delLiftGoal:     async (u,id)=>db.collection("users").doc(u).collection("liftGoals").doc(id).delete(),
+  get1RMs:         async (u)=>{ const d=await db.collection("users").doc(u).collection("oneRepMaxes").get(); return d.docs.map(x=>({...x.data(),_id:x.id})); },
+  set1RM:          async (u,exId,weight)=>db.collection("users").doc(u).collection("oneRepMaxes").doc(exId).set({exId,weight,updatedAt:new Date().toISOString()},{merge:true}),
+  del1RM:          async (u,exId)=>db.collection("users").doc(u).collection("oneRepMaxes").doc(exId).delete(),
+  getMeasurements: async (u)=>{ const s=await db.collection("users").doc(u).collection("measurements").get(); return s.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>new Date(b.date)-new Date(a.date)); },
+  addMeasurement:  async (u,m)=>{ const r=await db.collection("users").doc(u).collection("measurements").add(m); return r.id; },
+  getFoodEntries:  async (u)=>{ const s=await db.collection("users").doc(u).collection("foodEntries").orderBy("timestamp","desc").limit(200).get(); return s.docs.map(d=>({...d.data(),_id:d.id})); },
+  addFoodEntry:    async (u,e)=>{ const r=await db.collection("users").doc(u).collection("foodEntries").add(e); return r.id; },
+  deleteFoodEntry: async (u,id)=>db.collection("users").doc(u).collection("foodEntries").doc(id).delete(),
+};
+
+const BUILTIN_EXERCISES=[
+  {id:"bench",            name:"Bench Press",                      category:"Chest",     unit:"lbs", defaultWeight:115,    increment:2.5, equipmentType:"barbell",   barbellWeight:45},
+  {id:"decline_press",    name:"Decline Press",                    category:"Chest",     unit:"lbs", defaultWeight:65,     increment:2.5, equipmentType:"barbell",   barbellWeight:45},
+  {id:"incline_db_press", name:"Incline Press",                    category:"Chest",     unit:"lbs", defaultWeight:95,     increment:2.5, equipmentType:"barbell",   barbellWeight:45},
+  {id:"chest_fly",        name:"Chest Fly Machine",                category:"Chest",     unit:"lbs", defaultWeight:55,     increment:5,   equipmentType:"machine"},
+  {id:"cable_fly",        name:"Cable Fly",                        category:"Chest",     unit:"lbs", defaultWeight:22.5,   increment:5,   equipmentType:"cable"},
+  {id:"assisted_dip",     name:"Assisted Dip",                     category:"Chest",     unit:"lbs", defaultWeight:118.75, increment:2.5, equipmentType:"assisted"},
+  {id:"press_machine",    name:"Press Machine",                    category:"Chest",     unit:"lbs", defaultWeight:20,     increment:5,   equipmentType:"machine"},
+  {id:"lat_pulldown",     name:"Lat Pull Down",                    category:"Back",      unit:"lbs", defaultWeight:105,    increment:5,   equipmentType:"cable"},
+  {id:"row",              name:"Row",                              category:"Back",      unit:"lbs", defaultWeight:85,     increment:2.5, equipmentType:"barbell",   barbellWeight:45},
+  {id:"seated_cable_row", name:"Seated Cable Row",                 category:"Back",      unit:"lbs", defaultWeight:85,     increment:5,   equipmentType:"cable"},
+  {id:"single_arm_row",   name:"Single Arm Cable Row",             category:"Back",      unit:"lbs", defaultWeight:45,     increment:5,   equipmentType:"cable"},
+  {id:"high_row",         name:"High Row Machine",                 category:"Back",      unit:"lbs", defaultWeight:60,     increment:5,   equipmentType:"machine"},
+  {id:"rdl",              name:"Romanian Deadlifts",               category:"Back",      unit:"lbs", defaultWeight:95,     increment:2.5, equipmentType:"barbell",   barbellWeight:45},
+  {id:"pull_up",          name:"Pull-Up",                          category:"Back",      unit:"reps",defaultWeight:0,      increment:1,   equipmentType:"bodyweight"},
+  {id:"pull_up_assisted", name:"Pull-Up (Assisted)",               category:"Back",      unit:"lbs", defaultWeight:100,    increment:2.5, equipmentType:"assisted"},
+  {id:"face_pull",        name:"Face Pulls",                       category:"Back",      unit:"lbs", defaultWeight:22.5,   increment:5,   equipmentType:"cable"},
+  {id:"squat",            name:"Squat",                            category:"Legs",      unit:"lbs", defaultWeight:115,    increment:2.5, equipmentType:"barbell",   barbellWeight:45},
+  {id:"trap_bar_deadlift",name:"Trap Bar Deadlift",                category:"Legs",      unit:"lbs", defaultWeight:135,    increment:2.5, equipmentType:"barbell",   barbellWeight:60},
+  {id:"leg_press",        name:"Leg Press",                        category:"Legs",      unit:"lbs", defaultWeight:220,    increment:10,  equipmentType:"machine"},
+  {id:"leg_curl",         name:"Leg Curl",                         category:"Legs",      unit:"lbs", defaultWeight:105,    increment:5,   equipmentType:"machine"},
+  {id:"leg_extension",    name:"Leg Extension",                    category:"Legs",      unit:"lbs", defaultWeight:70,     increment:5,   equipmentType:"machine"},
+  {id:"calf_raise",       name:"Calf Raise",                       category:"Legs",      unit:"lbs", defaultWeight:50,     increment:5,   equipmentType:"machine"},
+  {id:"hip_adduction",    name:"Hip Adduction Machine",            category:"Legs",      unit:"lbs", defaultWeight:130,    increment:5,   equipmentType:"machine"},
+  {id:"glute_drive",      name:"Glute Drive",                      category:"Legs",      unit:"lbs", defaultWeight:95,     increment:2.5, equipmentType:"barbell",   barbellWeight:45},
+  {id:"oh_db_press",      name:"Overhead Dumbbell Shoulder Press", category:"Shoulders", unit:"lbs", defaultWeight:10,     increment:5,   equipmentType:"dumbbell"},
+  {id:"lateral_raise",    name:"Dumbbell Lateral Raises",          category:"Shoulders", unit:"lbs", defaultWeight:10,     increment:5,   equipmentType:"dumbbell"},
+  {id:"shrugs",           name:"Shoulder Shrugs",                  category:"Shoulders", unit:"lbs", defaultWeight:17.5,   increment:5,   equipmentType:"dumbbell"},
+  {id:"cable_curl",       name:"Cable Curl",                       category:"Arms",      unit:"lbs", defaultWeight:22.5,   increment:5,   equipmentType:"cable"},
+  {id:"one_arm_curl",     name:"One Arm Cable Curl",               category:"Arms",      unit:"lbs", defaultWeight:32.5,   increment:5,   equipmentType:"cable"},
+  {id:"hammer_curl",      name:"Hammer Curl",                      category:"Arms",      unit:"lbs", defaultWeight:12.5,   increment:5,   equipmentType:"dumbbell"},
+  {id:"rope_hammer_curl", name:"Hammer Curl (Cable)",              category:"Arms",      unit:"lbs", defaultWeight:22.5,   increment:5,   equipmentType:"cable"},
+  {id:"db_bicep_curl",    name:"Seated Dumbbell Bicep Curls",      category:"Arms",      unit:"lbs", defaultWeight:15,     increment:5,   equipmentType:"dumbbell"},
+  {id:"preacher_curl",    name:"Preacher Curl Machine",            category:"Arms",      unit:"lbs", defaultWeight:10,     increment:2.5, equipmentType:"machine"},
+  {id:"tricep_pushdown",  name:"Tricep Push Down",                 category:"Arms",      unit:"lbs", defaultWeight:32.5,   increment:5,   equipmentType:"cable"},
+  {id:"tricep_rope",      name:"Tricep Rope Push Down",            category:"Arms",      unit:"lbs", defaultWeight:27.5,   increment:5,   equipmentType:"cable"},
+  {id:"one_arm_tricep",   name:"One Arm Cable Tricep",             category:"Arms",      unit:"lbs", defaultWeight:12.5,   increment:5,   equipmentType:"cable"},
+  {id:"cable_ab_twist",   name:"Cable Ab Twist",                   category:"Core",      unit:"lbs", defaultWeight:12.5,   increment:5,   equipmentType:"cable"},
+  {id:"hanging_leg_lift", name:"Hanging Leg Lifts",                category:"Core",      unit:"reps",defaultWeight:0,      increment:1,   equipmentType:"bodyweight"},
+  {id:"crunch_machine",   name:"Crunch Machine",                   category:"Core",      unit:"lbs", defaultWeight:50,     increment:5,   equipmentType:"machine"},
+  {id:"cable_crunch",     name:"Cable Crunch",                     category:"Core",      unit:"lbs", defaultWeight:40,     increment:5,   equipmentType:"cable"},
+  {id:"plank",            name:"Plank",                            category:"Core",      unit:"secs",defaultWeight:30,     increment:5,   equipmentType:"bodyweight"},
+  {id:"decline_situp",    name:"Decline Sit-Up",                   category:"Core",      unit:"reps",defaultWeight:0,      increment:1,   equipmentType:"bodyweight"},
+  {id:"db_chest_press",   name:"DB Chest Press",                   category:"Chest",     unit:"lbs", defaultWeight:40,     increment:5,   equipmentType:"dumbbell"},
+  {id:"db_incline_press", name:"DB Incline Press",                 category:"Chest",     unit:"lbs", defaultWeight:30,     increment:5,   equipmentType:"dumbbell"},
+  {id:"db_fly",           name:"DB Fly",                           category:"Chest",     unit:"lbs", defaultWeight:10,     increment:5,   equipmentType:"dumbbell"},
+  {id:"db_tricep_kick",   name:"DB Tricep Kickback",               category:"Arms",      unit:"lbs", defaultWeight:10,     increment:5,   equipmentType:"dumbbell"},
+  {id:"db_pullover",      name:"DB Pullover",                      category:"Back",      unit:"lbs", defaultWeight:35,     increment:5,   equipmentType:"dumbbell"},
+  {id:"db_bent_row",      name:"DB Bent-Over Row",                 category:"Back",      unit:"lbs", defaultWeight:30,     increment:5,   equipmentType:"dumbbell"},
+  {id:"db_single_arm_row",name:"DB Single Arm Row",                category:"Back",      unit:"lbs", defaultWeight:15,     increment:5,   equipmentType:"dumbbell"},
+  {id:"db_concentration", name:"DB Concentration Curl",            category:"Arms",      unit:"lbs", defaultWeight:10,     increment:5,   equipmentType:"dumbbell"},
+];
+
+const CATEGORIES=["Chest","Back","Legs","Shoulders","Arms","Core","Cardio","Other"];
+const EQUIPMENT=[["barbell","Barbell"],["dumbbell","Dumbbell"],["cable","Cable"],["assisted","Assisted"],["machine","Machine"],["bodyweight","Bodyweight"]];
+const GOALS={
+  strength:   {label:"Strength",      increment:1.05,  desc:"Heavy · low reps"},
+  hypertrophy:{label:"Muscle growth", increment:1.025, desc:"Moderate · higher reps"},
+  endurance:  {label:"Endurance",     increment:1.015, desc:"Light · high reps"},
+  maintain:   {label:"Maintain",      increment:1.0,   desc:"Hold current level"},
+};
+const INTENSITY_MODES={
+  iron: {label:"Iron", sets:5,reps:5, restDuration:30},
+  forge:{label:"Forge",sets:4,reps:7, restDuration:45},
+  grind:{label:"Grind",sets:3,reps:10,restDuration:60},
+};
+const WORKOUT_TEMPLATES=[
+  {id:"push",   label:"Push Day",     exercises:["bench","incline_db_press","cable_fly","lateral_raise","oh_db_press","tricep_rope","assisted_dip","trap_bar_deadlift","calf_raise"]},
+  {id:"pull",   label:"Pull Day",     exercises:["lat_pulldown","seated_cable_row","single_arm_row","preacher_curl","rope_hammer_curl","cable_bar_curl","leg_curl","leg_extension"]},
+  {id:"legs",   label:"Leg Day",      exercises:["squat","rdl","leg_press","calf_raise","glute_drive","hip_adduction","leg_curl"]},
+  {id:"db_push",label:"Dumbbell Push",exercises:["db_chest_press","db_incline_press","db_fly","lateral_raise","oh_db_press","db_tricep_kick","assisted_dip"],dumbbell:true},
+  {id:"db_pull",label:"Dumbbell Pull",exercises:["db_pullover","db_bent_row","db_single_arm_row","db_concentration","hammer_curl"],dumbbell:true},
+];
+const CORE_EX_IDS=["cable_ab_twist","hanging_leg_lift","crunch_machine","cable_crunch","plank","decline_situp"];
+
+const roundForEquip=(w,eq)=>((eq==="machine"||eq==="dumbbell")&&(w%5)===2.5)?w+2.5:w;
+const getBigInc=(ex)=>({barbell:2.5,dumbbell:5,cable:5,assisted:2.5}[ex.equipmentType]||ex.increment||5);
+const calcPlates=(perSide)=>{
+  let rem=Math.round(perSide*10)/10; const used=[];
+  for(const p of [45,25,10,5,2.5]) while(rem>=p-0.01){ used.push(p); rem=Math.round((rem-p)*10)/10; }
+  return used;
+};
+function safeProgressWeight(current,goal,weeksSince,unit){
+  if(goal==="maintain") return current;
+  const factor=Math.pow(GOALS[goal].increment,weeksSince||1);
+  const proposed=Math.round((current*factor)/2.5)*2.5;
+  const maxInc=({lbs:10,reps:2,secs:15}[unit]||5)*(weeksSince||1);
+  return Math.min(proposed,current+maxInc);
+}
+function calcEpley1RM(workoutsArr,exId){
+  for(let i=workoutsArr.length-1;i>=0;i--){
+    const ex=workoutsArr[i].exercises?.find(e=>e.id===exId);
+    if(!ex||ex.skipped) continue;
+    const candidates=(ex.setData?.length>0?ex.setData:[{weight:ex.weight,reps:ex.reps}]).filter(s=>s.reps>=1&&s.weight>0);
+    if(candidates.length>0){
+      const val=s=>s.reps===1?s.weight:s.weight*(1+s.reps/30);
+      const best=candidates.reduce((a,b)=>val(b)>val(a)?b:a);
+      return best.reps===1?best.weight:Math.round(best.weight*(1+best.reps/30)*10)/10;
+    }
+  }
+  return null;
+}
+function getEffective1RM(oneRepMaxes,workoutsArr,exId){
+  const stored=oneRepMaxes.find(r=>r.exId===exId);
+  if(stored){ const d=(Date.now()-new Date(stored.updatedAt))/86400000; if(d<=15) return {value:stored.weight,source:"stored"}; }
+  const calc=calcEpley1RM(workoutsArr,exId);
+  if(calc) return {value:calc,source:"calculated"};
+  if(stored) return {value:stored.weight,source:"stored_expired"};
+  return null;
+}
+
+const cap=(s)=>s?s[0].toUpperCase()+s.slice(1):"";
+const unitLbl=(u)=>u==="lbs"?"lb":u==="reps"?"bw":u;
+const num=(v)=>String(Math.round(v*100)/100);
+const agoPhrase=(d)=>d===0?"today":d===1?"yesterday":`${d} days ago`;
+const fmtDate=(d,o)=>new Date(d).toLocaleDateString("en-US",o);
+const dayName=(label)=>label.split(" ")[0]+" day";
+const blankNewEx=()=>({name:"",category:"Chest",unit:"lbs",defaultWeight:45,increment:5,equipmentType:"machine",barbellWeight:45});
+const stopTimer=(ref)=>clearInterval(ref.current);
+
+function setsText(ex){
+  if(ex.skipped) return "Skipped";
+  const u=ex.unit, sd=ex.setData?.length?ex.setData:null;
+  if(u==="secs") return sd?sd.map(s=>`${s.reps} s`).join(", "):`${ex.reps} s`;
+  const w=(s)=>u==="reps"?"BW":`${num(s.weight)} ${unitLbl(u)}`;
+  if(!sd) return `${w(ex)} × ${ex.reps}${ex.sets>1?` × ${ex.sets}`:""}`;
+  const same=sd.every(s=>s.weight===sd[0].weight&&s.reps===sd[0].reps);
+  return same?`${w(sd[0])} × ${sd[0].reps} × ${sd.length}`:sd.map(s=>`${u==="reps"?"BW":num(s.weight)}×${s.reps}`).join(", ");
+}
+function findNext(exs,cs,from,deferred,skipped){
+  const incomplete=(i)=>!Array.from({length:exs[i].sets},(_,s)=>cs[`${exs[i].id}_${s}`]).every(Boolean);
+  for(let i=from+1;i<exs.length;i++) if(incomplete(i)&&!deferred.includes(exs[i].id)&&!skipped.has(exs[i].id)) return i;
+  for(let i=0;i<exs.length;i++) if(i!==from&&incomplete(i)&&!skipped.has(exs[i].id)) return i;
+  return -1;
+}
+
+// ── UI primitives ───────────────────────────────────────────────────────────
+const ICON={
+  l:"M15 6l-6 6 6 6", r:"M9 6l6 6-6 6", d:"M6 9l6 6 6-6", u:"M6 15l6-6 6 6", ck:"M5 12l5 5 9-10",
+  pl:"M12 5v14M5 12h14", mi:"M5 12h14", x:"M6 6l12 12M18 6L6 18",
+  bb:"M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12",
+  tg:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z",
+  hs:"M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z",
+  us:"M12 4a4 4 0 100 8 4 4 0 000-8zM5 20c0-4 3-6 7-6s7 2 7 6",
+  dots:"M5 12h.01M12 12h.01M19 12h.01",
+  undo:"M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3",
+  skip:"M5 5v14l10-7zM19 5v14",
+  swap:"M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7",
+  note:"M5 4h14v16H5zM9 9h6M9 13h6",
+  flag:"M5 4v17M5 4h12l-2 4 2 4H5",
+};
+const Icon=({n,s=24,c="currentColor",w=2})=>(
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" style={{flex:"none"}}><path d={ICON[n]}/></svg>
+);
+const Nav=({left,right,center})=><div className="nv">{left||<span/>}{center}{right||<span/>}</div>;
+const HBtn=({icon,onClick,children})=><button className="hbtn" onClick={onClick}>{icon&&<Icon n={icon}/>}{children}</button>;
+const Sheet=({onClose,children})=><div className="scrim" onClick={onClose}><div className="sheet" onClick={e=>e.stopPropagation()}>{children}</div></div>;
+const Dialog=({children})=><div className="scrim mid"><div className="dialog">{children}</div></div>;
+const Seg=({options,value,onChange})=>(
+  <div className="seg">{options.map(([k,l])=><button key={k} className={value===k?"on":""} onClick={()=>onChange(k)}>{l}</button>)}</div>
+);
+const Field=({label,children})=><div className="field"><div className="cap">{label}</div>{children}</div>;
+const Row=({title,sub,right,chev,onClick,color})=>{
+  const Tag=onClick?"button":"div";
+  return (
+    <Tag className={`rw${onClick?" hit":""}`} onClick={onClick} style={color?{color}:null}>
+      <div className="grow"><div>{title}</div>{sub&&<div className="cap">{sub}</div>}</div>
+      {(right!=null||chev)&&<div className="r">{right}{chev&&<Icon n="r" s={20}/>}</div>}
+    </Tag>
+  );
+};
+const Step=({label,value,onDec,onInc})=>(
+  <div className="rw">
+    <div>{label}</div>
+    <div className="flex gap8" style={{alignItems:"center"}}>
+      <button className="sq" aria-label={`Decrease ${label}`} onClick={onDec}><Icon n="mi" s={20}/></button>
+      <div className="m center-t" style={{minWidth:56}}>{value}</div>
+      <button className="sq" aria-label={`Increase ${label}`} onClick={onInc}><Icon n="pl" s={20}/></button>
+    </div>
+  </div>
+);
+const Controls=({mode,onMode,sets,onSets,reps,onReps,rest,onRest})=>(
+  <>
+    <Seg options={Object.entries(INTENSITY_MODES).map(([k,m])=>[k,m.label])} value={mode} onChange={onMode}/>
+    <div className="cap mt8 mb8">{sets} sets × {reps} reps · {rest} s rest</div>
+    <Step label="Sets" value={sets} onDec={()=>onSets(Math.max(1,sets-1))} onInc={()=>onSets(sets+1)}/>
+    <Step label="Reps" value={reps} onDec={()=>onReps(Math.max(1,reps-1))} onInc={()=>onReps(reps+1)}/>
+    <Step label="Rest" value={`${rest} s`} onDec={()=>onRest(Math.max(15,rest-15))} onInc={()=>onRest(rest+15)}/>
+  </>
+);
+const TabBar=({active,go})=>(
+  <nav className="tabs">
+    {[["bb","Train","home"],["tg","Goals","goals"],["hs","History","history"],["us","Profile","profile"]].map(([i,l,s])=>(
+      <button key={s} className={active===s?"on":""} onClick={()=>go(s)}><Icon n={i}/>{l}</button>
+    ))}
+  </nav>
+);
+const ExSelect=({value,onChange,list,placeholder="Select exercise"})=>(
+  <select className="in" value={value} onChange={e=>onChange(e.target.value)}>
+    <option value="">{placeholder}</option>
+    {CATEGORIES.map(c=>{ const l=list.filter(e=>e.category===c); return l.length?<optgroup key={c} label={c}>{l.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>:null; })}
+  </select>
+);
+const Chips=({value,onChange})=>(
+  <div className="grid3">{EQUIPMENT.map(([k,l])=><button key={k} className={`chip${value===k?" on":""}`} onClick={()=>onChange(k)}>{l}</button>)}</div>
+);
+function ExerciseForm({ex,onChange,showCategory}){
+  const set=(patch)=>onChange({...ex,...patch});
+  return (
+    <>
+      <Field label="Name"><input className="in" placeholder="e.g. Cable fly" value={ex.name} onChange={e=>set({name:e.target.value})} autoCapitalize="words"/></Field>
+      {showCategory&&<Field label="Category"><select className="in" value={ex.category} onChange={e=>set({category:e.target.value})}>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select></Field>}
+      <div className="field"><div className="cap mb8">Equipment</div><Chips value={ex.equipmentType} onChange={k=>set({equipmentType:k})}/></div>
+      {ex.equipmentType==="barbell"&&<Field label="Bar weight (lb)"><input className="in" type="number" inputMode="decimal" value={ex.barbellWeight??45} onChange={e=>set({barbellWeight:e.target.value})}/></Field>}
+      <div className="field"><div className="cap mb8">Unit</div><Seg options={[["lbs","lbs"],["kg","kg"],["reps","Bodyweight"]]} value={ex.unit} onChange={u=>set({unit:u})}/></div>
+      <div className="flex gap8">
+        <div className="grow"><Field label="Starting weight"><input className="in" type="number" inputMode="decimal" value={ex.defaultWeight??""} disabled={ex.unit==="reps"} onChange={e=>set({defaultWeight:e.target.value})}/></Field></div>
+        <div className="grow"><Field label="Increment"><input className="in" type="number" inputMode="decimal" value={ex.increment??""} onChange={e=>set({increment:e.target.value})}/></Field></div>
+      </div>
+    </>
+  );
+}
+function WeightInput({value,onCommit}){
+  const [draft,setDraft]=useState(null);
+  const commit=()=>{ if(draft!==null){ const v=parseFloat(draft); if(!isNaN(v)&&v>=0) onCommit(v); setDraft(null); } };
+  return <input className="wval" type="text" inputMode="decimal" value={draft??num(value)} onChange={e=>setDraft(e.target.value)} onFocus={e=>e.target.select()} onBlur={commit} onKeyDown={e=>{ if(e.key==="Enter") e.target.blur(); }}/>;
+}
+function Chart({data,target,h=120}){
+  if(!data.length) return <div className="cap center-t" style={{padding:24}}>No data yet</div>;
+  const W=354, t0=new Date(data[0].date).getTime(), t1=Math.max(Date.now(),t0+864e5);
+  const ws=[...data.map(d=>d.weight),...(target!=null?[target]:[])];
+  const lo=Math.min(...ws)*0.95, hi=Math.max(...ws)*1.02||1;
+  const x=(t)=>8+(t-t0)/(t1-t0)*(W-16), y=(w)=>h-8-(w-lo)/((hi-lo)||1)*(h-16);
+  const pts=data.map(d=>`${x(new Date(d.date).getTime())},${y(d.weight)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${W} ${h}`} style={{width:"100%",height:h,display:"block"}}>
+      {[.25,.5,.75].map(f=><line key={f} x1="0" x2={W} y1={h*f} y2={h*f} stroke="var(--line)"/>)}
+      {target!=null&&<line x1="0" x2={W} y1={y(target)} y2={y(target)} stroke="var(--ok)" strokeWidth="2" strokeDasharray="6 4"/>}
+      {data.length>1&&<polyline points={pts} fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round"/>}
+      {data.map((d,i)=><circle key={i} cx={x(new Date(d.date).getTime())} cy={y(d.weight)} r="4" fill="var(--ink)"/>)}
+    </svg>
+  );
+}
+function Calendar({workouts,year,month,sel,onSel,onMonth}){
+  const byDay=new Set(workouts.map(w=>new Date(w.date).toDateString()));
+  const first=new Date(year,month,1).getDay(), days=new Date(year,month+1,0).getDate();
+  const cells=[...Array(first).fill(null),...Array.from({length:days},(_,i)=>i+1)];
+  return (
+    <>
+      <div className="between mt24">
+        <button className="sq" aria-label="Previous month" onClick={()=>onMonth(-1)}><Icon n="l"/></button>
+        <span className="m">{fmtDate(new Date(year,month),{month:"long",year:"numeric"})}</span>
+        <button className="sq" aria-label="Next month" onClick={()=>onMonth(1)}><Icon n="r"/></button>
+      </div>
+      <div className="mt16" style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)"}}>
+        {["S","M","T","W","T","F","S"].map((d,i)=><div key={i} className="cap center-t" style={{height:24}}>{d}</div>)}
+        {cells.map((d,i)=>{
+          if(!d) return <div key={i}/>;
+          const ds=new Date(year,month,d).toDateString(), has=byDay.has(ds), isSel=sel===ds, today=new Date().toDateString()===ds;
+          return (
+            <button key={i} disabled={!has} onClick={()=>onSel(isSel?null:ds)} style={{height:48,borderRadius:8,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",background:isSel?"var(--ink)":"transparent",color:isSel?"var(--bg)":"var(--ink)",boxShadow:today&&!isSel?"inset 0 0 0 2px var(--ink)":"none",cursor:has?"pointer":"default"}}>
+              {d}<span style={{width:4,height:4,borderRadius:2,marginTop:2,background:has?(isSel?"var(--bg)":"var(--ink)"):"transparent"}}/>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+// ── App ─────────────────────────────────────────────────────────────────────
+function App(){
+  const [authUser,setAuthUser]=useState(undefined);
+  const [screen,setScreen]=useState("home");
+  const [profile,setProfileS]=useState(null);
+  const [workouts,setWorkouts]=useState([]);
+  const [customExs,setCustomExs]=useState([]);
+  const [liftGoals,setLiftGoals]=useState([]);
+  const [oneRepMaxes,setOneRepMaxes]=useState([]);
+  const [measurements,setMeasurements]=useState([]);
+  const [newMeasurement,setNewMeasurement]=useState({belly:"",arms:""});
+  const [dataLoading,setDataLoading]=useState(false);
+
+  const [activeTmpl,setActiveTmpl]=useState(null);
+  const [extraExIds,setExtraExIds]=useState([]);
+  const [removedExIds,setRemovedExIds]=useState([]);
+  const [previewSets,setPreviewSets]=useState(5);
+  const [previewReps,setPreviewReps]=useState(5);
+  const [previewOrder,setPreviewOrder]=useState(null);
+  const [intensityMode,setIntensityMode]=useState("iron");
+  const [customExIds,setCustomExIds]=useState([]);
+
+  const [activeWorkout,setActiveWorkout]=useState(null);
+  const [currentExIdx,setCurrentExIdx]=useState(0);
+  const [completedSets,setCompletedSets]=useState({});
+  const [perSetData,setPerSetData]=useState({});
+  const [noteFor,setNoteFor]=useState({});
+  const [summaryData,setSummaryData]=useState(null);
+  const [midWorkoutAddedExIds,setMidWorkoutAddedExIds]=useState([]);
+  const [deferredExIds,setDeferredExIds]=useState([]);
+  const [skippedExIds,setSkippedExIds]=useState(new Set());
+  const isFinishingRef=useRef(false);
+  const [restTimer,setRestTimer]=useState(null);
+  const [restTimerDuration,setRestTimerDuration]=useState(30);
+  const restIntervalRef=useRef(null);
+
+  const [modal,setModal]=useState(null);
+  const [addCtx,setAddCtx]=useState("preview");
+  const [addSearch,setAddSearch]=useState("");
+  const [newEx,setNewEx]=useState(blankNewEx());
+  const [newLiftGoal,setNewLiftGoal]=useState({exId:"",targetWeight:""});
+  const [editing1RMs,setEditing1RMs]=useState(false);
+  const [draft1RMs,setDraft1RMs]=useState({});
+  const [editor,setEditor]=useState(null);
+  const [editingExDef,setEditingExDef]=useState(null);
+  const [draftExDef,setDraftExDef]=useState({});
+  const [builtinOverrides,setBuiltinOverrides]=useState({});
+  const [deleteTarget,setDeleteTarget]=useState(null);
+
+  const [expandedWorkouts,setExpandedWorkouts]=useState({});
+  const [historyTab,setHistoryTab]=useState("log");
+  const [progressEx,setProgressEx]=useState("");
+  const [calSelectedDate,setCalSelectedDate]=useState(null);
+  const [calYear,setCalYear]=useState(new Date().getFullYear());
+  const [calMonth,setCalMonth]=useState(new Date().getMonth());
+  const [goalOpen,setGoalOpen]=useState(null);
+
+  const [signInErr,setSignInErr]=useState(null);
+  const [signingIn,setSigningIn]=useState(false);
+  const [toast,setToast]=useState(null);
+  const toastTimer=useRef(null);
+
+  const allExercises=[
+    ...BUILTIN_EXERCISES.map(ex=>builtinOverrides[ex.id]?{...ex,...builtinOverrides[ex.id]}:ex),
+    ...customExs,
+  ];
+  const exById=(id)=>allExercises.find(e=>e.id===id);
+
+  useEffect(()=>{
+    const unsub=auth.onAuthStateChanged(user=>{ setAuthUser(user||null); if(user) loadData(user.uid); });
+    return()=>unsub();
+  },[]);
+  const loadData=async(u)=>{
+    setDataLoading(true);
+    try{
+      const [prof,wkts,cexs,lgs,orms]=await Promise.all([fb.getProfile(u),fb.getWorkouts(u),fb.getCustomExs(u),fb.getLiftGoals(u),fb.get1RMs(u)]);
+      if(prof){ setProfileS(prof); if(prof.builtinExOverrides) setBuiltinOverrides(prof.builtinExOverrides); }
+      setWorkouts(wkts); setCustomExs(cexs); setLiftGoals(lgs); setOneRepMaxes(orms||[]);
+      try{ setMeasurements((await fb.getMeasurements(u))||[]); }catch(e){ console.warn("Measurements load failed",e); }
+    }catch(e){ console.error(e); }
+    setDataLoading(false);
+  };
+  useEffect(()=>{
+    if(authUser&&!dataLoading&&profile===null) saveProfile({goal:"hypertrophy",exercises:[],created:new Date().toISOString(),uid:authUser.uid});
+  },[authUser,dataLoading,profile]);
+
+  const handleSignIn=async()=>{ setSignInErr(null); setSigningIn(true); try{ await auth.signInWithPopup(gProvider); }catch(e){ setSigningIn(false); if(e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request") setSignInErr("Sign-in failed: "+(e.message||e.code)); } };
+  const handleSignOut=async()=>{ await auth.signOut(); setProfileS(null); setWorkouts([]); setCustomExs([]); setLiftGoals([]); setOneRepMaxes([]); setMeasurements([]); setScreen("home"); };
+  const showToast=(msg)=>{ setToast(msg); clearTimeout(toastTimer.current); toastTimer.current=setTimeout(()=>setToast(null),3000); };
+  const saveProfile=async(p)=>{ setProfileS(p); if(authUser) await fb.setProfile(authUser.uid,p); };
+
+  const addWorkoutRecord=async(w)=>{ if(authUser){ const id=await fb.addWorkout(authUser.uid,w); w={...w,_id:id}; } setWorkouts(prev=>[...prev,w].sort((a,b)=>new Date(a.date)-new Date(b.date))); };
+  const updateWorkoutRecord=async(w)=>{ if(authUser&&w._id) await fb.updateWorkout(authUser.uid,w._id,w); setWorkouts(prev=>prev.map(x=>x._id===w._id?w:x)); };
+  const deleteWorkoutRecord=async(w)=>{ if(authUser&&w._id) await fb.deleteWorkout(authUser.uid,w._id); setWorkouts(prev=>prev.filter(x=>x._id!==w._id&&x.date!==w.date)); };
+  const doAddCustomEx=async(ex)=>{ if(authUser){ const fid=await fb.addCustomEx(authUser.uid,ex); ex={...ex,_fid:fid}; } setCustomExs(prev=>[...prev,ex]); return ex; };
+  const updateCustomExRecord=async(ex)=>{ if(authUser&&ex._fid) await fb.updateCustomEx(authUser.uid,ex._fid,ex); setCustomExs(prev=>prev.map(x=>x._fid===ex._fid?ex:x)); };
+  const deleteCustomExRecord=async(ex)=>{ if(authUser&&ex._fid) await fb.deleteCustomEx(authUser.uid,ex._fid); setCustomExs(prev=>prev.filter(x=>x._fid!==ex._fid)); };
+  const doAddLiftGoal=async(g)=>{ if(authUser){ const id=await fb.addLiftGoal(authUser.uid,g); g={...g,_id:id}; } setLiftGoals(prev=>[...prev,g]); };
+  const doDelLiftGoal=async(id)=>{ if(authUser) await fb.delLiftGoal(authUser.uid,id); setLiftGoals(prev=>prev.filter(g=>g._id!==id)); };
+  const doSave1RM=async(exId,weight)=>{ if(authUser) await fb.set1RM(authUser.uid,exId,weight); setOneRepMaxes(prev=>[...prev.filter(r=>r.exId!==exId),{exId,weight,updatedAt:new Date().toISOString()}]); };
+  const doDel1RM=async(exId)=>{ if(authUser) await fb.del1RM(authUser.uid,exId); setOneRepMaxes(prev=>prev.filter(r=>r.exId!==exId)); };
+  const doAddMeasurement=async(m)=>{ if(authUser){ const id=await fb.addMeasurement(authUser.uid,m); m={...m,_id:id}; } setMeasurements(prev=>[m,...prev]); };
+
+  const getLastForExercise=(exId)=>{ for(let i=workouts.length-1;i>=0;i--){ const ex=workouts[i].exercises?.find(e=>e.id===exId); if(ex&&!ex.skipped) return {workout:workouts[i],exercise:ex}; } return null; };
+  const daysSinceExercise=(exId)=>{ const last=getLastForExercise(exId); return last?(Date.now()-new Date(last.workout.date))/86400000:null; };
+  const getLiftHistory=(exId)=>workouts.flatMap(w=>{ const ex=w.exercises?.find(e=>e.id===exId); return ex?[{date:w.date,weight:ex.weight}]:[]; }).sort((a,b)=>new Date(a.date)-new Date(b.date));
+
+  const computeWeightForEx=(exId,def)=>{
+    const last=getLastForExercise(exId), goal=profile?.goal||"hypertrophy";
+    if(last){
+      const weeks=Math.max(1,Math.round((Date.now()-new Date(last.workout.date))/(7*86400000)));
+      if(def.equipmentType==="assisted"){ const prog=safeProgressWeight(last.exercise.weight,goal,weeks,def.unit); return Math.max(0,last.exercise.weight-Math.abs(prog-last.exercise.weight)); }
+      return roundForEquip(safeProgressWeight(last.exercise.weight,goal,weeks,def.unit),def.equipmentType);
+    }
+    return roundForEquip(def.defaultWeight,def.equipmentType);
+  };
+  const makeWorkoutEx=(exId,def,sets,reps,weight)=>({id:exId,name:def.name,category:def.category,weight,unit:def.unit,sets,reps,increment:def.increment,bigIncrement:getBigInc(def),equipmentType:def.equipmentType||"machine",barbellWeight:def.barbellWeight||null});
+  const buildExerciseList=(ids,sets,reps)=>ids.map(id=>{ const def=exById(id); return def?makeWorkoutEx(id,def,sets,reps,computeWeightForEx(id,def)):null; }).filter(Boolean);
+
+  const resetWorkoutState=()=>{ setCurrentExIdx(0); setCompletedSets({}); setPerSetData({}); setNoteFor({}); setSummaryData(null); setDeferredExIds([]); setSkippedExIds(new Set()); setModal(null); };
+  const startWorkout=(exercises,sets,reps,meta,added)=>{
+    isFinishingRef.current=false;
+    const setRepsMap={}; exercises.forEach(ex=>{ setRepsMap[ex.id]=Array(sets).fill(reps); });
+    setActiveWorkout({date:new Date().toISOString(),exercises,completed:false,setRepsMap,...meta});
+    resetWorkoutState(); setMidWorkoutAddedExIds(added); setScreen("workout");
+  };
+  const launchWorkout=(tmpl,extras,removed,sets,reps,orderedIds,iMode)=>{
+    const baseIds=orderedIds?[...orderedIds]:[...tmpl.exercises,...extras].filter(id=>!removed.includes(id));
+    if(!tmpl.dumbbell){ const opts=CORE_EX_IDS.filter(id=>!baseIds.includes(id)); if(opts.length) baseIds.push(opts[Math.floor(Math.random()*opts.length)]); }
+    startWorkout(buildExerciseList(baseIds,sets,reps),sets,reps,{templateLabel:tmpl.label,templateId:tmpl.id,intensityMode:iMode||"iron"},extras.filter(id=>!(profile?.templateExtras?.[tmpl.id]||[]).includes(id)));
+  };
+  const launchCustomWorkout=()=>startWorkout(buildExerciseList(customExIds,previewSets,previewReps),previewSets,previewReps,{templateLabel:"Custom",templateId:"custom",intensityMode},[]);
+  const launchDumbbellWorkout=(tmplId)=>{
+    const tmpl=WORKOUT_TEMPLATES.find(t=>t.id===tmplId), sets=3, reps=10;
+    const exercises=tmpl.exercises.map(id=>{ const def=exById(id); if(!def) return null; const w=Math.max(Math.round(computeWeightForEx(id,def)/3/5)*5,5); return {...makeWorkoutEx(id,def,sets,reps,w),equipmentType:def.equipmentType||"dumbbell",barbellWeight:null}; }).filter(Boolean);
+    setRestTimerDuration(60);
+    startWorkout(exercises,sets,reps,{templateLabel:tmpl.label,templateId:tmpl.id,intensityMode:"grind"},[]);
+  };
+  const addExToActiveWorkout=(exId,defArg)=>{
+    const def=defArg||exById(exId); if(!def||activeWorkout?.exercises.some(e=>e.id===exId)) return;
+    const ref=activeWorkout.exercises[0], sets=ref?.sets||5, reps=ref?.reps||5;
+    const newExObj=makeWorkoutEx(exId,def,sets,reps,computeWeightForEx(exId,def));
+    setActiveWorkout(p=>({...p,exercises:[...p.exercises,newExObj],setRepsMap:{...p.setRepsMap,[exId]:Array(sets).fill(reps)}}));
+    setCurrentExIdx(activeWorkout.exercises.length);
+    setMidWorkoutAddedExIds(p=>[...p,exId]); setModal(null); showToast(def.name+" added");
+  };
+  const stopRest=()=>{ stopTimer(restIntervalRef); setRestTimer(null); };
+  const startRestTimer=()=>{
+    stopTimer(restIntervalRef); setRestTimer(restTimerDuration);
+    restIntervalRef.current=setInterval(()=>setRestTimer(prev=>{ if(prev===null){ stopTimer(restIntervalRef); return null; } if(prev<=1){ stopTimer(restIntervalRef); return 0; } return prev-1; }),1000);
+  };
+  const finishWorkoutWithState=async(csState)=>{
+    if(isFinishingRef.current) return; isFinishingRef.current=true;
+    const cs=csState||completedSets;
+    const exercisesWithSetData=activeWorkout.exercises.map(ex=>{
+      const sra=activeWorkout.setRepsMap?.[ex.id]||Array(ex.sets).fill(ex.reps);
+      const setData=Array.from({length:ex.sets},(_,i)=>{ const k=`${ex.id}_${i}`; return {weight:perSetData[k]?.weight??ex.weight,reps:perSetData[k]?.reps??sra[i]}; });
+      return {...ex,setData,note:noteFor[ex.id]||"",skipped:skippedExIds.has(ex.id)};
+    });
+    const w={...activeWorkout,exercises:exercisesWithSetData,completed:true};
+    await addWorkoutRecord(w);
+    setSummaryData({
+      templateLabel:w.templateLabel,templateId:w.templateId,date:w.date,midWorkoutAddedExIds:[...midWorkoutAddedExIds],
+      exercises:exercisesWithSetData.map(ex=>{
+        const last=getLastForExercise(ex.id);
+        const improved=last?(ex.equipmentType==="assisted"?ex.weight<last.exercise.weight:ex.weight>last.exercise.weight):false;
+        return {...ex,completedSets:Array.from({length:ex.sets},(_,i)=>!!cs[`${ex.id}_${i}`]).filter(Boolean).length,totalSets:ex.sets,improved,matchedGoals:liftGoals.filter(g=>g.exId===ex.id&&(ex.equipmentType==="assisted"?ex.weight<=g.targetWeight:ex.weight>=g.targetWeight))};
+      }),
+    });
+    stopRest(); setActiveWorkout(null); setActiveTmpl(null); setExtraExIds([]); setRemovedExIds([]); setPreviewOrder(null); setMidWorkoutAddedExIds([]); setDeferredExIds([]); setModal(null); setScreen("summary");
+  };
+  const confirmCancelWorkout=()=>{ isFinishingRef.current=false; stopRest(); setActiveWorkout(null); setActiveTmpl(null); setExtraExIds([]); setRemovedExIds([]); setPreviewOrder(null); setMidWorkoutAddedExIds([]); setDeferredExIds([]); setSkippedExIds(new Set()); setModal(null); setScreen("home"); };
+
+  const setDone=(ex,cs)=>Array.from({length:ex.sets},(_,i)=>!!cs[`${ex.id}_${i}`]);
+  const toggleSet=(exId,i)=>{
+    const key=`${exId}_${i}`, was=!!completedSets[key], ns={...completedSets,[key]:!was};
+    setCompletedSets(ns);
+    if(was) return;
+    const exs=activeWorkout.exercises;
+    if(exs.every(e=>setDone(e,ns).every(Boolean))){ stopRest(); setTimeout(()=>finishWorkoutWithState(ns),100); return; }
+    const doneEx=exs.find(e=>e.id===exId), cur=exs[currentExIdx];
+    if(setDone(doneEx,ns).every(Boolean)) setDeferredExIds(p=>p.filter(id=>id!==exId));
+    if(exId===cur.id&&setDone(cur,ns).every(Boolean)){
+      stopRest();
+      const ni=findNext(exs,ns,currentExIdx,deferredExIds,skippedExIds);
+      if(ni>=0) setTimeout(()=>setCurrentExIdx(ni),150);
+    } else startRestTimer();
+  };
+  const adjustWeightGlobal=(exId,delta)=>{
+    const ex=activeWorkout?.exercises.find(e=>e.id===exId); if(!ex) return;
+    setActiveWorkout(p=>({...p,exercises:p.exercises.map(e=>e.id===exId?{...e,weight:Math.max(0,+(e.weight+delta).toFixed(2))}:e)}));
+    setPerSetData(p=>{ const n={...p}; for(let i=0;i<ex.sets;i++){ const k=`${exId}_${i}`; if(!completedSets[k]) n[k]={...p[k],weight:Math.max(0,+((p[k]?.weight??ex.weight)+delta).toFixed(2))}; } return n; });
+  };
+  const adjustSetReps=(exId,si,delta)=>{ const k=`${exId}_${si}`; setPerSetData(p=>{ const cur=p[k]?.reps??(activeWorkout.setRepsMap?.[exId]?.[si]??activeWorkout.exercises.find(e=>e.id===exId)?.reps??10); return {...p,[k]:{...p[k],reps:Math.max(1,cur+delta)}}; }); };
+  const addSet=(exId)=>setActiveWorkout(p=>{
+    const ex=p.exercises.find(e=>e.id===exId), last=p.setRepsMap?.[exId]?.[ex.sets-1]||ex.reps||10;
+    return {...p,exercises:p.exercises.map(e=>e.id===exId?{...e,sets:e.sets+1}:e),setRepsMap:{...p.setRepsMap,[exId]:[...(p.setRepsMap[exId]||[]),last]}};
+  });
+  const removeSet=(exId,si)=>{
+    setActiveWorkout(p=>({...p,exercises:p.exercises.map(e=>e.id===exId?{...e,sets:e.sets-1}:e),setRepsMap:{...p.setRepsMap,[exId]:(p.setRepsMap[exId]||[]).filter((_,i)=>i!==si)}}));
+    const shift=(p)=>{ const n={}; Object.entries(p).forEach(([k,v])=>{ const [eid,s]=k.split("_"), idx=Number(s); if(eid!==exId||idx<si) n[k]=v; else if(idx>si) n[`${eid}_${idx-1}`]=v; }); return n; };
+    setCompletedSets(shift); setPerSetData(shift);
+  };
+  const swapExercise=(oldExId,newExId)=>{
+    const newDef=exById(newExId), oldEx=activeWorkout.exercises.find(e=>e.id===oldExId); if(!newDef||!oldEx) return;
+    const newExObj=makeWorkoutEx(newExId,newDef,oldEx.sets,oldEx.reps,computeWeightForEx(newExId,newDef));
+    setActiveWorkout(p=>({...p,exercises:p.exercises.map(e=>e.id===oldExId?newExObj:e),setRepsMap:{...p.setRepsMap,[newExId]:p.setRepsMap[oldExId]||Array(oldEx.sets).fill(oldEx.reps)}}));
+    const move=(p)=>{ const n={...p}; for(let i=0;i<oldEx.sets;i++){ if(n[`${oldExId}_${i}`]!==undefined) n[`${newExId}_${i}`]=n[`${oldExId}_${i}`]; delete n[`${oldExId}_${i}`]; } return n; };
+    setCompletedSets(move); setPerSetData(move);
+    setModal(null); showToast(newDef.name+" swapped in");
+  };
+  const applyEquipChange=(exId)=>{
+    setActiveWorkout(p=>({...p,exercises:p.exercises.map(e=>{ if(e.id!==exId) return e; const eq=newEx.equipmentType||e.equipmentType; return {...e,equipmentType:eq,barbellWeight:newEx.barbellWeight!=null?Number(newEx.barbellWeight):e.barbellWeight,bigIncrement:getBigInc({...e,equipmentType:eq})}; })}));
+    setModal(null); showToast("Equipment updated");
+  };
+  const deferCurrent=()=>{
+    const ex=activeWorkout.exercises[currentExIdx], nd=deferredExIds.includes(ex.id)?deferredExIds:[...deferredExIds,ex.id];
+    const ni=findNext(activeWorkout.exercises,completedSets,currentExIdx,nd,skippedExIds);
+    setModal(null);
+    if(ni<0) return showToast("No other exercises left");
+    setDeferredExIds(nd); setCurrentExIdx(ni);
+  };
+  const skipCurrent=()=>{
+    const ex=activeWorkout.exercises[currentExIdx], ns=new Set([...skippedExIds,ex.id]);
+    const ni=findNext(activeWorkout.exercises,completedSets,currentExIdx,deferredExIds,ns);
+    setModal(null); setSkippedExIds(ns);
+    if(ni>=0) setCurrentExIdx(ni); else showToast("Last exercise. Use Finish workout.");
+  };
+
+  const saveNewExercise=async(addTo)=>{
+    if(!newEx.name.trim()) return;
+    const ex={id:"custom_"+Date.now(),name:newEx.name.trim(),category:newEx.category,unit:newEx.unit,defaultWeight:Number(newEx.defaultWeight)||0,increment:Number(newEx.increment)||5,equipmentType:newEx.equipmentType||"machine",barbellWeight:newEx.equipmentType==="barbell"?(Number(newEx.barbellWeight)||45):null,custom:true};
+    const saved=await doAddCustomEx(ex);
+    setNewEx(blankNewEx());
+    if(addTo&&addCtx==="workout"){ addExToActiveWorkout(saved.id,saved); return; }
+    if(addTo&&addCtx==="preview") setExtraExIds(p=>[...p,saved.id]);
+    if(addTo&&addCtx==="builder") setCustomExIds(p=>[...p,saved.id]);
+    setModal(null); showToast(ex.name+" added");
+  };
+  const saveNewLiftGoal=async()=>{
+    if(!newLiftGoal.exId||!newLiftGoal.targetWeight) return;
+    await doAddLiftGoal({exId:newLiftGoal.exId,targetWeight:Number(newLiftGoal.targetWeight),created:new Date().toISOString()});
+    setNewLiftGoal({exId:"",targetWeight:""}); setModal(null); showToast("Goal set");
+  };
+  const openGoalSheet=(exId="")=>{ setNewLiftGoal({exId,targetWeight:""}); setModal("goal"); };
+  const pickExercise=(id)=>{
+    if(addCtx==="workout") return addExToActiveWorkout(id);
+    if(addCtx==="preview") setExtraExIds(p=>[...p,id]); else setCustomExIds(p=>[...p,id]);
+    setModal(null); showToast(exById(id)?.name+" added");
+  };
+  const openAddEx=(ctx)=>{ setAddCtx(ctx); setAddSearch(""); setModal("addEx"); };
+
+  const openEditor=(w)=>{
+    if(!w) return setEditor({mode:"log",date:"",rows:[{exId:"",sets:[{weight:"",reps:""}]}]}), setModal("editor");
+    setEditor({mode:"edit",w,rows:w.exercises.map(ex=>({exId:ex.id,name:ex.name,orig:ex,sets:(ex.setData?.length?ex.setData:Array.from({length:ex.sets||1},()=>({weight:ex.weight,reps:ex.reps}))).map(s=>({weight:String(s.weight??""),reps:String(s.reps??"")}))}))});
+    setModal("editor");
+  };
+  const saveEditor=async()=>{
+    const toSets=(r)=>r.sets.filter(s=>s.weight!==""&&s.reps!=="").map(s=>({weight:Number(s.weight)||0,reps:Number(s.reps)||0}));
+    const build=(r)=>{
+      const def=exById(r.exId), sd=toSets(r); if(!sd.length) return null;
+      const base=r.orig||{id:r.exId,category:def?.category||"Other",unit:def?.unit||"lbs",increment:def?.increment||5};
+      return {...base,name:r.name||def?.name||r.exId,weight:sd[0].weight,reps:sd[0].reps,sets:sd.length,setData:sd};
+    };
+    const exercises=editor.rows.filter(r=>r.exId).map(build).filter(Boolean);
+    if(!exercises.length) return;
+    if(editor.mode==="edit"){ await updateWorkoutRecord({...editor.w,exercises}); showToast("Workout updated"); }
+    else{ if(!editor.date) return; await addWorkoutRecord({date:new Date(editor.date+"T12:00:00").toISOString(),exercises,completed:true,imported:true}); showToast("Past workout saved"); }
+    setEditor(null); setModal(null);
+  };
+  const startEditDef=(ex,isBuiltin)=>{ setEditingExDef({ex,isBuiltin}); setDraftExDef({name:ex.name,defaultWeight:ex.defaultWeight,increment:ex.increment,equipmentType:ex.equipmentType||"machine",unit:ex.unit||"lbs",barbellWeight:ex.barbellWeight||45}); setModal("exDef"); };
+  const saveEditDef=async()=>{
+    const {ex,isBuiltin}=editingExDef;
+    const clean={...draftExDef,defaultWeight:Number(draftExDef.defaultWeight)||0,increment:Number(draftExDef.increment)||2.5,barbellWeight:Number(draftExDef.barbellWeight)||45};
+    if(isBuiltin){ const n={...builtinOverrides,[ex.id]:clean}; setBuiltinOverrides(n); await saveProfile({...profile,builtinExOverrides:n}); }
+    else await updateCustomExRecord({...ex,...clean});
+    setEditingExDef(null); setModal(null); showToast("Exercise updated");
+  };
+
+  const goHome=()=>setScreen("home");
+  const totalSets=activeWorkout?activeWorkout.exercises.reduce((a,e)=>a+e.sets,0):0;
+  const totalDone=activeWorkout?activeWorkout.exercises.reduce((a,ex)=>a+setDone(ex,completedSets).filter(Boolean).length,0):0;
+
+  const Toast=toast?<div className="toast">{toast}</div>:null;
+
+  const RestDialog=(()=>{
+    if(restTimer===null||!activeWorkout) return null;
+    let upLabel="", upDetail="";
+    outer: for(let ei=currentExIdx;ei<activeWorkout.exercises.length;ei++){
+      const e=activeWorkout.exercises[ei], sr=activeWorkout.setRepsMap?.[e.id]||Array(e.sets).fill(e.reps);
+      for(let si=0;si<e.sets;si++) if(!completedSets[`${e.id}_${si}`]){
+        upLabel=`Set ${si+1} · ${e.name}`;
+        upDetail=`${num(perSetData[`${e.id}_${si}`]?.weight??e.weight)} ${e.unit!=="reps"?unitLbl(e.unit):""} × ${perSetData[`${e.id}_${si}`]?.reps??sr[si]}`;
+        break outer;
+      }
+    }
+    const over=restTimer===0;
+    return (
+      <Dialog>
+        <div className="cap center-t">{over?"Rest over":"Rest"}</div>
+        <div className="disp center-t mt8">{over?"Go":restTimer}</div>
+        <div className="cap center-t">{over?"Do your next set":"seconds"}</div>
+        {!over&&<div className="bar mt16"><i style={{width:`${(restTimer/restTimerDuration)*100}%`,transition:"width 1s linear"}}/></div>}
+        {upLabel&&<div className="mt24"><div className="cap">Up next</div><div className="m mt8">{upLabel}</div><div className="cap mt8">{upDetail}</div></div>}
+        <button className="btn btn-sec mt24" onClick={stopRest}>{over?"Got it":"Skip rest"}</button>
+      </Dialog>
+    );
+  })();
+
+  const renderModal=()=>{
+    if(modal==="dumbbell") return (
+      <Sheet onClose={()=>setModal(null)}>
+        <div className="h">Which split?</div>
+        <div className="mt16">
+          <Row title="Dumbbell push" sub="7 exercises · 3 × 10" chev onClick={()=>{ setModal(null); launchDumbbellWorkout("db_push"); }}/>
+          <Row title="Dumbbell pull" sub="5 exercises · 3 × 10" chev onClick={()=>{ setModal(null); launchDumbbellWorkout("db_pull"); }}/>
+        </div>
+      </Sheet>
+    );
+    if(modal==="addEx"){
+      const ids=addCtx==="workout"?activeWorkout?.exercises.map(e=>e.id)||[]:addCtx==="preview"?(activeTmpl?[...new Set([...activeTmpl.exercises,...(profile?.templateExtras?.[activeTmpl.id]||[]),...extraExIds])].filter(id=>!removedExIds.includes(id)):[]):customExIds;
+      const q=addSearch.toLowerCase();
+      const suggested=BUILTIN_EXERCISES.filter(ex=>!ids.includes(ex.id)&&(daysSinceExercise(ex.id)||0)>=7&&q==="").slice(0,6);
+      return (
+        <Sheet onClose={()=>setModal(null)}>
+          <div className="h">Add exercise</div>
+          <input className="in mt16" placeholder="Search exercises" value={addSearch} onChange={e=>setAddSearch(e.target.value)}/>
+          {suggested.length>0&&<><div className="cap mt24 mb8">Not done in 7+ days</div>{suggested.map(ex=><Row key={ex.id} title={ex.name} right={`${Math.floor(daysSinceExercise(ex.id))} days ago`} onClick={()=>pickExercise(ex.id)}/>)}</>}
+          {CATEGORIES.map(c=>{ const l=allExercises.filter(e=>e.category===c&&!ids.includes(e.id)&&(q===""||e.name.toLowerCase().includes(q))); return l.length?<div key={c}><div className="cap mt24 mb8">{c}</div>{l.map(ex=><Row key={ex.id} title={ex.name+(ex.custom?" ★":"")} right={cap(ex.equipmentType||"machine")} onClick={()=>pickExercise(ex.id)}/>)}</div>:null; })}
+          <button className="btn btn-sec mt24" onClick={()=>{ setNewEx(blankNewEx()); setModal("create"); }}>Create new exercise</button>
+        </Sheet>
+      );
+    }
+    if(modal==="create") return (
+      <Sheet onClose={()=>setModal(null)}>
+        <div className="h">New exercise</div>
+        <ExerciseForm ex={newEx} onChange={setNewEx} showCategory/>
+        <button className="btn btn-pri mt24" onClick={()=>saveNewExercise(screen!=="profile"&&screen!=="exercise_db")}>{screen==="profile"||screen==="exercise_db"?"Create exercise":"Create and add"}</button>
+      </Sheet>
+    );
+    if(modal==="goal") return (
+      <Sheet onClose={()=>setModal(null)}>
+        <div className="h">Set a goal</div>
+        <Field label="Exercise"><ExSelect value={newLiftGoal.exId} onChange={v=>setNewLiftGoal(p=>({...p,exId:v}))} list={allExercises}/></Field>
+        <Field label="Target weight (lb)"><input className="in" type="number" inputMode="decimal" placeholder="e.g. 135" value={newLiftGoal.targetWeight} onChange={e=>setNewLiftGoal(p=>({...p,targetWeight:e.target.value}))}/></Field>
+        <button className="btn btn-pri mt24" onClick={saveNewLiftGoal}>Set goal</button>
+      </Sheet>
+    );
+    if(modal==="editor"&&editor){
+      const upd=(i,patch)=>setEditor(p=>({...p,rows:p.rows.map((r,ri)=>ri===i?{...r,...patch}:r)}));
+      const updSet=(i,si,patch)=>setEditor(p=>({...p,rows:p.rows.map((r,ri)=>ri!==i?r:{...r,sets:r.sets.map((s,k)=>k===si?{...s,...patch}:s)})}));
+      return (
+        <Sheet onClose={()=>setModal(null)}>
+          <div className="h">{editor.mode==="edit"?"Edit workout":"Log past workout"}</div>
+          {editor.mode==="edit"?<div className="cap mt8">{fmtDate(editor.w.date,{weekday:"long",month:"long",day:"numeric",year:"numeric"})}</div>:<Field label="Date"><input className="in" type="date" value={editor.date} onChange={e=>setEditor(p=>({...p,date:e.target.value}))}/></Field>}
+          {editor.rows.map((r,i)=>(
+            <div key={i} className="mt24">
+              <div className="between"><span className="cap">Exercise {i+1}</span>{editor.rows.length>1&&<button className="link" onClick={()=>setEditor(p=>({...p,rows:p.rows.filter((_,k)=>k!==i)}))}>Remove</button>}</div>
+              {r.orig?<input className="in mt8" value={r.name} onChange={e=>upd(i,{name:e.target.value})}/>:<div className="mt8"><ExSelect value={r.exId} onChange={v=>upd(i,{exId:v})} list={allExercises}/></div>}
+              {r.sets.map((s,si)=>(
+                <div key={si} className="flex gap8 mt8" style={{alignItems:"center"}}>
+                  <span className="cap" style={{width:40}}>Set {si+1}</span>
+                  <input className="in grow" type="number" inputMode="decimal" placeholder="lb" value={s.weight} onChange={e=>updSet(i,si,{weight:e.target.value})}/>
+                  <input className="in grow" type="number" inputMode="numeric" placeholder="reps" value={s.reps} onChange={e=>updSet(i,si,{reps:e.target.value})}/>
+                  {r.sets.length>1&&<button className="sq" aria-label="Remove set" onClick={()=>upd(i,{sets:r.sets.filter((_,k)=>k!==si)})}><Icon n="x" s={20}/></button>}
+                </div>
+              ))}
+              <button className="btn btn-sec mt8" onClick={()=>upd(i,{sets:[...r.sets,{weight:"",reps:""}]})}>Add set</button>
+            </div>
+          ))}
+          <button className="btn btn-sec mt24" onClick={()=>setEditor(p=>({...p,rows:[...p.rows,{exId:"",sets:[{weight:"",reps:""}]}]}))}>Add another exercise</button>
+          <button className="btn btn-pri mt24" onClick={saveEditor}>{editor.mode==="edit"?"Save changes":"Save workout"}</button>
+        </Sheet>
+      );
+    }
+    if(modal==="addTpl"&&summaryData){
+      const tmpl=WORKOUT_TEMPLATES.find(t=>t.id===summaryData.templateId);
+      const added=summaryData.midWorkoutAddedExIds.map(exById).filter(Boolean);
+      if(!tmpl||!added.length) return null;
+      return (
+        <Sheet onClose={()=>setModal(null)}>
+          <div className="h">Keep these?</div>
+          <div className="cap mt8">Add {added.length} exercise{added.length>1?"s":""} to your {tmpl.label} template?</div>
+          <div className="mt16">{added.map(ex=><Row key={ex.id} title={ex.name} sub={`${ex.category} · ${ex.equipmentType||"machine"}`} right="New"/>)}</div>
+          <button className="btn btn-pri mt24" onClick={()=>{ const extras=profile?.templateExtras||{}; saveProfile({...profile,templateExtras:{...extras,[tmpl.id]:[...new Set([...(extras[tmpl.id]||[]),...summaryData.midWorkoutAddedExIds])]}}); setModal(null); showToast("Added to "+tmpl.label); }}>Add to {tmpl.label}</button>
+          <button className="btn btn-sec mt8" onClick={()=>setModal(null)}>Just this once</button>
+        </Sheet>
+      );
+    }
+    if(modal==="exDef"&&editingExDef){
+      const {ex,isBuiltin}=editingExDef, override=isBuiltin&&builtinOverrides[ex.id];
+      return (
+        <Sheet onClose={()=>setModal(null)}>
+          <div className="h">Edit exercise</div>
+          <ExerciseForm ex={draftExDef} onChange={setDraftExDef}/>
+          <button className="btn btn-pri mt24" onClick={saveEditDef}>Save changes</button>
+          {!isBuiltin&&<button className="btn btn-sec mt8" onClick={async()=>{ await deleteCustomExRecord(ex); setEditingExDef(null); setModal(null); showToast("Exercise deleted"); }}>Delete exercise</button>}
+          {override&&<button className="btn btn-sec mt8" onClick={async()=>{ const n={...builtinOverrides}; delete n[ex.id]; setBuiltinOverrides(n); await saveProfile({...profile,builtinExOverrides:n}); setEditingExDef(null); setModal(null); showToast("Reset to default"); }}>Reset to default</button>}
+        </Sheet>
+      );
+    }
+    if(modal==="delWorkout"&&deleteTarget) return (
+      <Dialog>
+        <div className="h">Delete workout?</div>
+        <div className="mt8" style={{color:"var(--muted)"}}>This can't be undone.</div>
+        <button className="btn btn-pri mt24" onClick={()=>setModal(null)}>Keep workout</button>
+        <button className="btn btn-sec mt8" onClick={async()=>{ await deleteWorkoutRecord(deleteTarget); setDeleteTarget(null); setModal(null); showToast("Workout deleted"); }}>Delete workout</button>
+      </Dialog>
+    );
+    if(activeWorkout&&screen==="workout"){
+      const ex=activeWorkout.exercises[currentExIdx];
+      if(modal==="quit") return (
+        <Dialog>
+          <div className="h">Quit workout?</div>
+          <div className="mt8" style={{color:"var(--muted)"}}>{totalDone>0?`You've completed ${totalDone} set${totalDone!==1?"s":""}. Progress won't be saved.`:"Progress won't be saved."}</div>
+          <button className="btn btn-pri mt24" onClick={()=>setModal(null)}>Keep going</button>
+          <button className="btn btn-sec mt8" onClick={confirmCancelWorkout}>Quit workout</button>
+        </Dialog>
+      );
+      if(modal==="more"){
+        const lastIdx=ex.sets-1, rows=[
+          ["undo","Come back later",deferCurrent],
+          ["skip","Skip exercise",skipCurrent],
+          ["pl","Add set",()=>{ addSet(ex.id); setModal(null); }],
+          ...(ex.sets>1&&!completedSets[`${ex.id}_${lastIdx}`]?[["mi","Remove last set",()=>{ removeSet(ex.id,lastIdx); setModal(null); }]]:[]),
+          ["pl","Add exercise",()=>openAddEx("workout")],
+          ["swap","Swap exercise",()=>setModal("swap")],
+          ["bb","Change equipment",()=>{ setNewEx({...blankNewEx(),equipmentType:ex.equipmentType||"machine",barbellWeight:ex.barbellWeight||45}); setModal("equip"); },cap(ex.equipmentType||"machine")],
+          ["tg","Set a goal",()=>openGoalSheet(ex.id)],
+          ["note","Add note",()=>setModal("note"),noteFor[ex.id]?"Added":""],
+          ["flag","Finish workout",()=>{ setModal(null); finishWorkoutWithState(completedSets); },`${totalDone}/${totalSets} sets`],
+        ];
+        return (
+          <Sheet onClose={()=>setModal(null)}>
+            <div className="cap" style={{padding:"0 16px"}}>{ex.name}</div>
+            <div className="mt8">{rows.map(([i,l,fn,r])=><button key={l} className="ar" onClick={fn}><Icon n={i}/>{l}{r!=null&&r!==""&&<span className="r">{r}</span>}</button>)}</div>
+          </Sheet>
+        );
+      }
+      if(modal==="swap"){
+        const list=allExercises.filter(e=>e.category===ex.category&&e.id!==ex.id);
+        return (
+          <Sheet onClose={()=>setModal(null)}>
+            <div className="h">Swap exercise</div>
+            <div className="cap mt8">{ex.category} exercises · replacing {ex.name}</div>
+            <div className="mt16">
+              {list.map(e=>{ const inW=activeWorkout.exercises.some(x=>x.id===e.id); return <Row key={e.id} title={e.name} sub={cap(e.equipmentType||"machine")} right={inW?"In workout":null} chev={!inW} color={inW?"var(--muted)":null} onClick={inW?null:()=>swapExercise(ex.id,e.id)}/>; })}
+              {!list.length&&<div className="cap center-t" style={{padding:24}}>No other {ex.category} exercises</div>}
+            </div>
+          </Sheet>
+        );
+      }
+      if(modal==="equip") return (
+        <Sheet onClose={()=>setModal(null)}>
+          <div className="h">Equipment type</div>
+          <div className="mt24"><Chips value={newEx.equipmentType} onChange={k=>setNewEx(p=>({...p,equipmentType:k}))}/></div>
+          {newEx.equipmentType==="barbell"&&<Field label="Bar weight (lb)"><input className="in" type="number" inputMode="decimal" value={newEx.barbellWeight??45} onChange={e=>setNewEx(p=>({...p,barbellWeight:e.target.value}))}/></Field>}
+          <button className="btn btn-pri mt24" onClick={()=>applyEquipChange(ex.id)}>Apply</button>
+        </Sheet>
+      );
+      if(modal==="note") return (
+        <Sheet onClose={()=>setModal(null)}>
+          <div className="h">Note</div>
+          <div className="cap mt8">{ex.name}</div>
+          <input className="in mt16" placeholder="How did it feel?" autoFocus value={noteFor[ex.id]||""} onChange={e=>setNoteFor(p=>({...p,[ex.id]:e.target.value}))}/>
+          <button className="btn btn-pri mt24" onClick={()=>setModal(null)}>Done</button>
+        </Sheet>
+      );
+    }
+    return null;
+  };
+  const Overlays=<>{renderModal()}{RestDialog}{Toast}</>;
+
+  // ── Loading / sign-in ─────────────────────────────────────────────────────
+  if(authUser===undefined) return (
+    <div className="app" style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+      <div className="wm">IRONFORM</div><div className="cap mt8">Loading</div>
+    </div>
+  );
+  if(!authUser) return (
+    <div className="app has-pin">
+      <div className="band" style={{paddingBottom:32,minHeight:"45vh"}}>
+        <div className="wm">IRONFORM</div>
+        <div className="h mt48">Your strength journal</div>
+        <div className="capb mt8">Sign in to sync your workouts</div>
+      </div>
+      <div className="pin">
+        {signInErr&&<div className="cap center-t mb8">{signInErr}</div>}
+        <button className="btn btn-pri" onClick={handleSignIn} disabled={signingIn}>{signingIn?"Signing in…":"Continue with Google"}</button>
+      </div>
+    </div>
+  );
+  if(dataLoading) return (
+    <div className="app has-tabs">
+      <div className="band" style={{paddingBottom:32}}>
+        <div className="sk-o" style={{height:16,width:96}}/><div className="sk-o mt48" style={{height:32,width:232}}/><div className="sk-o mt8" style={{height:16,width:288,maxWidth:"100%"}}/><div className="sk-o mt24" style={{height:48}}/>
+      </div>
+      <div className="pad">
+        <div className="flex mt48" style={{gap:16}}>{[0,1,2].map(i=><div key={i} className="grow"><div className="sk" style={{height:24,width:48}}/><div className="sk mt8" style={{height:16,width:72}}/></div>)}</div>
+        <div className="sk" style={{height:16,width:104,margin:"48px 0 8px"}}/>
+        {[0,1,2].map(i=><div key={i} className="rw"><div className="sk" style={{height:24,width:120}}/><div className="sk" style={{height:16,width:72}}/></div>)}
+        <div className="sk mt48" style={{height:48}}/>
+      </div>
+      <TabBar active="home" go={()=>{}}/>
+    </div>
+  );
+
+  // ── Preset preview ────────────────────────────────────────────────────────
+  if(screen==="preset_preview"&&activeTmpl){
+    const tmpl=activeTmpl, saved=profile?.templateExtras?.[tmpl.id]||[];
+    const baseIds=[...new Set([...tmpl.exercises,...saved,...extraExIds])].filter(id=>!removedExIds.includes(id)&&exById(id)).sort((a,b)=>(exById(a).category==="Legs"?1:0)-(exById(b).category==="Legs"?1:0));
+    const allIds=(previewOrder||baseIds).filter(id=>baseIds.includes(id));
+    const move=(idx,dir)=>{ const arr=[...allIds],ni=idx+dir; if(ni<0||ni>=arr.length) return; [arr[idx],arr[ni]]=[arr[ni],arr[idx]]; setPreviewOrder(arr); };
+    const remove=(exId)=>{
+      if(extraExIds.includes(exId)) setExtraExIds(p=>p.filter(id=>id!==exId)); else setRemovedExIds(p=>[...p,exId]);
+      if(previewOrder) setPreviewOrder(p=>p.filter(id=>id!==exId));
+      if(saved.includes(exId)){ saveProfile({...profile,templateExtras:{...profile.templateExtras,[tmpl.id]:saved.filter(id=>id!==exId)}}); showToast("Removed from "+tmpl.label+" defaults"); }
+    };
+    return (
+      <div className="app has-pin">{Overlays}
+        <div className="band"><Nav left={<HBtn icon="l" onClick={()=>{ setActiveTmpl(null); setExtraExIds([]); setRemovedExIds([]); setPreviewOrder(null); goHome(); }}>Back</HBtn>}/></div>
+        <div className="pad">
+          <div className="h mt32">{tmpl.label}</div>
+          <div className="cap mt8">{allIds.length} exercises</div>
+          <div className="mt32">
+            <Controls mode={intensityMode} onMode={k=>{ const m=INTENSITY_MODES[k]; setIntensityMode(k); setPreviewSets(m.sets); setPreviewReps(m.reps); setRestTimerDuration(m.restDuration); }} sets={previewSets} onSets={setPreviewSets} reps={previewReps} onReps={setPreviewReps} rest={restTimerDuration} onRest={setRestTimerDuration}/>
+          </div>
+          <div className="between mt16"><span className="cap">Exercises · {allIds.length}</span><button className="sq wide" onClick={()=>openAddEx("preview")}>Add exercise</button></div>
+          {allIds.map((id,idx)=>{ const def=exById(id); return (
+            <div key={id} className="rw">
+              <div className="grow"><div>{def.name}</div><div className="cap">{def.unit==="reps"?"Bodyweight":`${num(computeWeightForEx(id,def))} ${unitLbl(def.unit)}`}</div></div>
+              <div className="flex" style={{alignItems:"center"}}>
+                <button className="sq" style={{background:"none"}} aria-label="Move up" disabled={idx===0} onClick={()=>move(idx,-1)}><Icon n="u" c={idx===0?"var(--ring)":"var(--ink)"}/></button>
+                <button className="sq" style={{background:"none"}} aria-label="Move down" disabled={idx===allIds.length-1} onClick={()=>move(idx,1)}><Icon n="d" c={idx===allIds.length-1?"var(--ring)":"var(--ink)"}/></button>
+                <button className="link" onClick={()=>remove(id)}>Remove</button>
+              </div>
+            </div>
+          ); })}
+        </div>
+        <div className="pin"><button className="btn btn-pri" onClick={()=>launchWorkout(tmpl,extraExIds,removedExIds,previewSets,previewReps,allIds,intensityMode)}>Begin {dayName(tmpl.label)}</button></div>
+      </div>
+    );
+  }
+
+  // ── Custom builder ────────────────────────────────────────────────────────
+  if(screen==="custom_builder") return (
+    <div className="app has-pin">{Overlays}
+      <div className="band"><Nav left={<HBtn icon="l" onClick={()=>{ setCustomExIds([]); goHome(); }}>Back</HBtn>}/></div>
+      <div className="pad">
+        <div className="h mt32">Build your workout</div>
+        <div className="cap mt8">Pick exercises, then begin</div>
+        <div className="mt32">
+          <Controls mode={intensityMode} onMode={k=>{ const m=INTENSITY_MODES[k]; setIntensityMode(k); setPreviewSets(m.sets); setPreviewReps(m.reps); setRestTimerDuration(m.restDuration); }} sets={previewSets} onSets={setPreviewSets} reps={previewReps} onReps={setPreviewReps} rest={restTimerDuration} onRest={setRestTimerDuration}/>
+        </div>
+        <div className="between mt16"><span className="cap">Selected · {customExIds.length}</span><button className="sq wide" onClick={()=>openAddEx("builder")}>Add exercise</button></div>
+        {customExIds.map(id=>{ const def=exById(id); return def?<div key={id} className="rw"><div>{def.name}</div><button className="link" onClick={()=>setCustomExIds(p=>p.filter(x=>x!==id))}>Remove</button></div>:null; })}
+      </div>
+      <div className="pin"><button className="btn btn-pri" disabled={customExIds.length<1} onClick={launchCustomWorkout}>Begin workout ({customExIds.length})</button></div>
+    </div>
+  );
+
+  // ── Active workout ────────────────────────────────────────────────────────
+  if(screen==="workout"&&activeWorkout){
+    const exs=activeWorkout.exercises, ex=exs[currentExIdx];
+    const done=setDone(ex,completedSets), nextSet=done.findIndex(d=>!d);
+    const setRepsArr=activeWorkout.setRepsMap?.[ex.id]||Array(ex.sets).fill(ex.reps);
+    const bigInc=ex.bigIncrement||getBigInc(ex);
+    const isBarbell=ex.equipmentType==="barbell", barbellW=ex.barbellWeight||45;
+    const progress=totalSets>0?totalDone/totalSets:0;
+    const nextIdx=findNext(exs,completedSets,currentExIdx,deferredExIds,skippedExIds);
+    let last=null, pb=0;
+    workouts.forEach(w=>{ const e=w.exercises?.find(x=>x.id===ex.id); if(!e) return; last=e; const m=e.setData?.length>0?Math.max(...e.setData.map(s=>s.weight||0)):e.weight||0; if(m>pb) pb=m; });
+    const lastTxt=last?`Last time ${num(last.setData?.[0]?.weight??last.weight)} × ${last.setData?.[0]?.reps??last.reps}${pb>0?` · Best ${num(pb)}`:""}`:"First time";
+    const perSide=isBarbell&&ex.weight>barbellW?(ex.weight-barbellW)/2:null;
+    const wText=(i)=>{ const k=`${ex.id}_${i}`, w=perSetData[k]?.weight??ex.weight; return ex.unit==="secs"?"":ex.unit==="reps"?"BW":`${num(w)} ${unitLbl(ex.unit)}`; };
+    const repsOf=(i)=>perSetData[`${ex.id}_${i}`]?.reps??setRepsArr[i];
+    const mainLabel=nextSet>=0?`Complete set ${nextSet+1}`:nextIdx>=0?"Next exercise":"Finish workout";
+    const mainAction=()=>{ if(nextSet>=0) toggleSet(ex.id,nextSet); else if(nextIdx>=0) setCurrentExIdx(nextIdx); else finishWorkoutWithState(completedSets); };
+    return (
+      <div className="app has-pin">{Overlays}
+        <div className="band">
+          <Nav
+            left={currentExIdx>0?<HBtn onClick={()=>setCurrentExIdx(i=>i-1)}>Previous</HBtn>:null}
+            center={<div className="center-t"><div className="m">{activeWorkout.templateLabel}</div><div className="capb">{currentExIdx+1} of {exs.length}</div></div>}
+            right={<HBtn onClick={()=>setModal("quit")}>Quit</HBtn>}
+          />
+          <div className="bar mt8"><i style={{width:`${progress*100}%`}}/></div>
+        </div>
+        <div className="pad">
+          <div className="between mt32" style={{alignItems:"center"}}>
+            <div className="grow">
+              <div className="cap">{cap(ex.equipmentType||"machine")}{isBarbell?` · ${barbellW} lb bar`:""}</div>
+              <div className="h mt8">{ex.name}</div>
+              <div className="cap mt8">{lastTxt}</div>
+            </div>
+            <button className="sq wide" style={{gap:8}} onClick={()=>setModal("more")}><Icon n="dots"/>More</button>
+          </div>
+          <div className="between mt32">
+            <button className="sq big" aria-label="Decrease weight" onClick={()=>adjustWeightGlobal(ex.id,-bigInc)}><Icon n="mi"/></button>
+            <div className="center-t" style={{height:56,flex:1}}>
+              <WeightInput key={`${ex.id}_${ex.weight}`} value={ex.weight} onCommit={v=>adjustWeightGlobal(ex.id,v-ex.weight)}/>
+              <div className="cap">{ex.unit==="reps"?"bw":unitLbl(ex.unit)}</div>
+            </div>
+            <button className="sq big" aria-label="Increase weight" onClick={()=>adjustWeightGlobal(ex.id,bigInc)}><Icon n="pl"/></button>
+          </div>
+          {perSide!==null&&<div className="cap center-t mt8">{num(perSide)} per side · {calcPlates(perSide).join(", ")}</div>}
+          <div className="mt32">
+            {done.map((d,i)=>{
+              const cur=i===nextSet;
+              return (
+                <div key={i} className={`set${cur?" cur":""}`}>
+                  <button className="set-l" onClick={()=>toggleSet(ex.id,i)} aria-label={d?`Undo set ${i+1}`:`Complete set ${i+1}`}>
+                    <span className={`dot${d?" done":cur?" cur":""}`}>{d&&<Icon n="ck" s={16} w={3}/>}</span>
+                    <span>Set {i+1}</span>
+                  </button>
+                  {cur?(
+                    <div className="flex gap8" style={{alignItems:"center"}}>
+                      <span>{wText(i)}{wText(i)?" ×":""}</span>
+                      <button className="sq" style={{background:"var(--surface-press)"}} aria-label="Fewer reps" onClick={()=>adjustSetReps(ex.id,i,-1)}><Icon n="mi" s={20}/></button>
+                      <span style={{minWidth:24,textAlign:"center"}}>{repsOf(i)}{ex.unit==="secs"?" s":""}</span>
+                      <button className="sq" style={{background:"var(--surface-press)"}} aria-label="More reps" onClick={()=>adjustSetReps(ex.id,i,1)}><Icon n="pl" s={20}/></button>
+                    </div>
+                  ):<span>{ex.unit==="secs"?`${repsOf(i)} s`:`${wText(i)} × ${repsOf(i)}`}</span>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="pin"><button className="btn btn-pri" onClick={mainAction}>{mainLabel}</button></div>
+      </div>
+    );
+  }
+
+  // ── Summary ───────────────────────────────────────────────────────────────
+  if(screen==="summary"&&summaryData){
+    const sd=summaryData, achieved=sd.exercises.flatMap(ex=>ex.matchedGoals||[]), prCount=sd.exercises.filter(e=>e.improved).length;
+    const tmpl=WORKOUT_TEMPLATES.find(t=>t.id===sd.templateId);
+    const hasAdds=!!(tmpl&&sd.midWorkoutAddedExIds?.some(id=>exById(id)));
+    const vol=sd.exercises.reduce((acc,ex)=>ex.unit==="reps"||ex.unit==="secs"?acc:acc+(ex.setData||[]).reduce((a,s)=>(s.weight||0)*(s.reps||0)+a,0),0);
+    const stats=[[sd.exercises.length,"Exercises"],[sd.exercises.reduce((a,e)=>a+e.completedSets,0),"Sets done"],[prCount,"PRs"],[vol.toLocaleString(),"Volume lb"]];
+    return (
+      <div className="app has-pin">{Overlays}
+        <div className="band" style={{paddingBottom:32}}>
+          <div className="capb">{sd.templateLabel} · {fmtDate(sd.date,{weekday:"short",month:"short",day:"numeric"})}</div>
+          <div className="h mt8">Session complete</div>
+          <div className="flex mt24">{stats.map(([v,l])=><div key={l} className="grow"><div className="num">{v}</div><div className="capb mt8">{l}</div></div>)}</div>
+        </div>
+        <div className="pad mt32">
+          {hasAdds&&<Row title={`Add ${sd.midWorkoutAddedExIds.length} new exercise${sd.midWorkoutAddedExIds.length>1?"s":""} to ${tmpl.label}`} chev onClick={()=>setModal("addTpl")}/>}
+          {achieved.length>0&&<><div className="cap mt32 mb8">Goals reached</div>{achieved.map((g,i)=><div key={i} className="rw"><div>{exById(g.exId)?.name||g.exId}</div><div className="m ok flex gap8" style={{alignItems:"center"}}>{g.targetWeight} lb<Icon n="ck" s={20} w={3}/></div></div>)}</>}
+          <div className="cap mt32 mb8">Exercises</div>
+          {sd.exercises.map(ex=>(
+            <div key={ex.id} className="rw">
+              <div>{ex.name}{ex.improved&&<span className="ok capb"> PR</span>}</div>
+              <div className="cap">{ex.skipped?"Skipped":`${ex.completedSets} / ${ex.totalSets} sets`}</div>
+            </div>
+          ))}
+        </div>
+        <div className="pin"><button className="btn btn-pri" onClick={goHome}>Done</button></div>
+      </div>
+    );
+  }
+
+  // ── Goals ─────────────────────────────────────────────────────────────────
+  if(screen==="goals"){
+    const openId=goalOpen??liftGoals[0]?._id;
+    return (
+      <div className="app has-tabs">{Overlays}
+        <div className="band"><Nav left={<span className="wm">IRONFORM</span>} right={<HBtn icon="pl" onClick={()=>openGoalSheet()}>New goal</HBtn>}/></div>
+        <div className="pad">
+          <div className="h mt32">Lift goals</div>
+          <div className="cap mt8">Target weights for your lifts</div>
+          {liftGoals.length===0&&<div className="center-t mt48"><div className="cap mb8">No goals set yet</div><button className="btn btn-pri" onClick={()=>openGoalSheet()}>Set your first goal</button></div>}
+          {liftGoals.map(goal=>{
+            const def=exById(goal.exId); if(!def) return null;
+            const hist=getLiftHistory(goal.exId), current=hist.length?hist[hist.length-1].weight:null, assisted=def.equipmentType==="assisted";
+            const pct=current?Math.min(100,Math.round(assisted?(goal.targetWeight/current)*100:(current/goal.targetWeight)*100)):0;
+            const reached=current!=null&&(assisted?current<=goal.targetWeight:current>=goal.targetWeight);
+            const open=openId===goal._id, orm=getEffective1RM(oneRepMaxes,workouts,goal.exId);
+            return (
+              <div key={goal._id} className="mt32">
+                <button style={{width:"100%"}} onClick={()=>setGoalOpen(open?"none":goal._id)}>
+                  <div className="between"><span className="m">{def.name}</span>{reached?<span className="capb ok">Reached</span>:<span className="cap">{current!=null?num(current):"—"} / {num(goal.targetWeight)} {unitLbl(def.unit)}</span>}</div>
+                  <div className="bar mt8"><i style={{width:`${pct}%`,background:reached?"var(--ok)":"var(--ink)"}}/></div>
+                </button>
+                {open&&(
+                  <>
+                    {orm&&<div className="cap mt8">Est. 1RM {num(orm.value)} {unitLbl(def.unit)}</div>}
+                    <div className="mt16"><Chart data={hist} target={goal.targetWeight}/></div>
+                    <div className="flex" style={{justifyContent:"flex-end"}}><button className="link" onClick={()=>doDelLiftGoal(goal._id)}>Remove goal</button></div>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <TabBar active="goals" go={setScreen}/>
+      </div>
+    );
+  }
+
+  // ── History ───────────────────────────────────────────────────────────────
+  if(screen==="history"){
+    const exLines=(w)=>w.exercises?.map((ex,i)=>(
+      <div key={i} style={{padding:"4px 0"}}>
+        <div className="between"><span>{ex.name}</span><span className="cap" style={{textAlign:"right"}}>{setsText(ex)}</span></div>
+        {ex.note&&<div className="cap" style={{fontStyle:"italic"}}>"{ex.note}"</div>}
+      </div>
+    ));
+    const prevMonth=(d)=>{ let m=calMonth+d, y=calYear; if(m<0){ m=11; y--; } if(m>11){ m=0; y++; } setCalMonth(m); setCalYear(y); };
+    let body=null;
+    if(historyTab==="log") body=(
+      workouts.length===0?<div className="center-t mt32"><div className="cap mb8">No workouts yet</div><button className="btn btn-pri" onClick={()=>openEditor(null)}>Log a past workout</button></div>:
+      <div className="mt16">
+        {[...workouts].reverse().map(w=>{
+          const key=w._id||w.date, open=!!expandedWorkouts[key];
+          return (
+            <div key={key} style={{borderBottom:"1px solid var(--line)"}}>
+              <Row title={fmtDate(w.date,{weekday:"short",month:"short",day:"numeric",year:"numeric"})} sub={`${w.templateLabel||(w.imported?"Imported":"Workout")} · ${w.exercises?.length||0} exercises`} right={<Icon n={open?"u":"d"} s={20}/>} onClick={()=>setExpandedWorkouts(p=>({...p,[key]:!p[key]}))}/>
+              {open&&<div style={{paddingBottom:16}}>{exLines(w)}<div className="flex gap8 mt8"><button className="btn btn-sec" onClick={()=>openEditor(w)}>Edit</button><button className="btn btn-sec" onClick={()=>{ setDeleteTarget(w); setModal("delWorkout"); }}>Delete</button></div></div>}
+            </div>
+          );
+        })}
+      </div>
+    );
+    if(historyTab==="calendar"){
+      const dw=calSelectedDate?workouts.filter(w=>new Date(w.date).toDateString()===calSelectedDate):[];
+      body=(
+        <>
+          <Calendar workouts={workouts} year={calYear} month={calMonth} sel={calSelectedDate} onSel={setCalSelectedDate} onMonth={prevMonth}/>
+          {dw.map((w,i)=><div key={i} className="mt24"><div className="cap mb8">{fmtDate(w.date,{weekday:"short",month:"short",day:"numeric"})}{w.templateLabel?` · ${w.templateLabel}`:""}</div>{exLines(w)}</div>)}
+        </>
+      );
+    }
+    if(historyTab==="progress"){
+      const opts=allExercises.filter(e=>e.equipmentType!=="assisted"&&e.unit!=="secs"&&getLiftHistory(e.id).length>0);
+      if(!opts.length) body=<div className="cap center-t mt48">Complete a workout to see progress</div>;
+      else{
+        const sel=opts.find(e=>e.id===progressEx)||opts[0], hist=getLiftHistory(sel.id).filter(h=>h.weight!=null);
+        const first=hist[0].weight, lastW=hist[hist.length-1].weight, best=Math.max(...hist.map(h=>h.weight)), delta=Math.round((lastW-first)*10)/10;
+        body=(
+          <>
+            <div className="mt24"><ExSelect value={sel.id} onChange={setProgressEx} list={opts}/></div>
+            <div className="flex mt32">{[[`${num(lastW)} ${unitLbl(sel.unit)}`,"Latest"],[`${num(best)} ${unitLbl(sel.unit)}`,"Best"],[`${delta>0?"+":""}${delta} ${unitLbl(sel.unit)}`,"Change"]].map(([v,l])=><div key={l} className="grow"><div className="num">{v}</div><div className="cap mt8">{l}</div></div>)}</div>
+            <div className="mt32"><Chart data={hist} h={200}/></div>
+            <div className="cap center-t mt8">{hist.length} session{hist.length===1?"":"s"}</div>
+          </>
+        );
+      }
+    }
+    return (
+      <div className="app has-tabs">{Overlays}
+        <div className="band"><Nav left={<span className="wm">IRONFORM</span>} right={<HBtn icon="pl" onClick={()=>openEditor(null)}>Log past</HBtn>}/></div>
+        <div className="pad">
+          <div className="h mt32">History</div>
+          <div className="mt24"><Seg options={[["log","Log"],["calendar","Calendar"],["progress","Progress"]]} value={historyTab} onChange={setHistoryTab}/></div>
+          {body}
+        </div>
+        <TabBar active="history" go={setScreen}/>
+      </div>
+    );
+  }
+
+  // ── Profile ───────────────────────────────────────────────────────────────
+  if(screen==="profile") return (
+    <div className="app has-tabs">{Overlays}
+      <div className="band"><Nav left={<span className="wm">IRONFORM</span>}/></div>
+      <div className="pad">
+        <div className="h mt32">{authUser.displayName?.split(" ")[0]||"Athlete"}</div>
+        <div className="cap mt8">{workouts.length} sessions logged</div>
+
+        <div className="cap mt32 mb8">Default training goal</div>
+        {Object.entries(GOALS).map(([key,g])=>{ const on=profile?.goal===key; return (
+          <button key={key} className={`rw pick${on?" on":""}`} onClick={async()=>{ await saveProfile({...profile,goal:key}); showToast("Goal updated"); }}>
+            <div><div className={on?"m":""}>{g.label}</div><div className="cap">{g.desc}</div></div>
+            {on&&<Icon n="ck" c="var(--ok)" w={3}/>}
+          </button>
+        ); })}
+
+        <div className="cap mt48 mb8">Body measurements (in)</div>
+        <div className="flex gap8">
+          <div className="grow"><div className="cap mb8">Belly</div><input className="in" type="number" inputMode="decimal" step="0.1" placeholder="34.5" value={newMeasurement.belly} onChange={e=>setNewMeasurement(p=>({...p,belly:e.target.value}))}/></div>
+          <div className="grow"><div className="cap mb8">Arms</div><input className="in" type="number" inputMode="decimal" step="0.1" placeholder="14.0" value={newMeasurement.arms} onChange={e=>setNewMeasurement(p=>({...p,arms:e.target.value}))}/></div>
+        </div>
+        <button className="btn btn-sec mt16" onClick={async()=>{
+          if(!newMeasurement.belly&&!newMeasurement.arms) return;
+          await doAddMeasurement({date:new Date().toISOString(),belly:newMeasurement.belly?Number(newMeasurement.belly):null,arms:newMeasurement.arms?Number(newMeasurement.arms):null});
+          setNewMeasurement({belly:"",arms:""}); showToast("Measurements logged");
+        }}>Log measurements</button>
+        <div className="mt8">{measurements.slice(0,8).map((m,i)=><Row key={m._id||i} title={fmtDate(m.date,{month:"short",day:"numeric",year:"numeric"})} right={[m.belly!=null?`Belly ${m.belly}"`:null,m.arms!=null?`Arms ${m.arms}"`:null].filter(Boolean).join(" · ")}/>)}</div>
+
+        <div className="between mt48 mb8"><span className="cap">One-rep maxes</span><button className="link" onClick={()=>{ const init={}; ["bench","squat","lat_pulldown"].forEach(id=>{ const s=oneRepMaxes.find(r=>r.exId===id); init[id]=s?s.weight:""; }); setDraft1RMs(init); setEditing1RMs(!editing1RMs); }}>{editing1RMs?"Cancel":"Edit"}</button></div>
+        {[["bench","Bench press"],["squat","Squat"],["lat_pulldown","Lat pull down"]].map(([id,name])=>{
+          const stored=oneRepMaxes.find(r=>r.exId===id), eff=getEffective1RM(oneRepMaxes,workouts,id);
+          const src=eff?(eff.source==="stored"?"Entered":eff.source==="stored_expired"?"Entered, expired":"Estimated"):"No data";
+          return (
+            <div key={id} style={{borderBottom:"1px solid var(--line)"}}>
+              <Row title={name} sub={src} right={eff?`${num(eff.value)} lb`:"—"}/>
+              {editing1RMs&&<div className="flex gap8" style={{paddingBottom:16}}><input className="in" type="number" inputMode="decimal" placeholder="Enter lb" value={draft1RMs[id]||""} onChange={e=>setDraft1RMs(p=>({...p,[id]:e.target.value}))}/>{stored&&<button className="sq" aria-label="Clear" onClick={async()=>{ await doDel1RM(id); showToast("1RM cleared"); }}><Icon n="x" s={20}/></button>}</div>}
+            </div>
+          );
+        })}
+        {editing1RMs&&<button className="btn btn-pri mt16" onClick={async()=>{ for(const [id,val] of Object.entries(draft1RMs)){ if(val&&!isNaN(Number(val))&&Number(val)>0) await doSave1RM(id,Number(val)); } setEditing1RMs(false); showToast("1RMs saved"); }}>Save 1RMs</button>}
+
+        <div className="between mt48 mb8"><span className="cap">Custom exercises · {customExs.length}</span><button className="link" onClick={()=>{ setNewEx(blankNewEx()); setModal("create"); }}>New</button></div>
+        {customExs.length===0?<div className="cap">None yet</div>:customExs.map(ex=><Row key={ex._fid||ex.id} title={ex.name} sub={`${ex.category} · ${ex.unit==="reps"?"bodyweight":`${ex.defaultWeight} ${unitLbl(ex.unit)}`}`}/>)}
+
+        <div className="mt48"><Row title="Exercise database" chev onClick={()=>setScreen("exercise_db")}/></div>
+        <button className="btn btn-sec mt24" onClick={handleSignOut}>Sign out</button>
+      </div>
+      <TabBar active="profile" go={setScreen}/>
+    </div>
+  );
+
+  // ── Exercise database ─────────────────────────────────────────────────────
+  if(screen==="exercise_db") return (
+    <div className="app has-pin">{Overlays}
+      <div className="band"><Nav left={<HBtn icon="l" onClick={()=>setScreen("profile")}>Profile</HBtn>}/></div>
+      <div className="pad">
+        <div className="h mt32">Exercise database</div>
+        <div className="cap mt8">Tap an exercise to edit its defaults</div>
+        {CATEGORIES.map(c=>{ const l=allExercises.filter(e=>e.category===c); return l.length?(
+          <div key={c}><div className="cap mt32 mb8">{c}</div>
+            {l.map(ex=>{ const builtin=!ex.custom; return <Row key={ex.id} title={ex.name+(builtin&&builtinOverrides[ex.id]?" · modified":"")} right={`${ex.unit==="reps"?"Bodyweight":`${num(ex.defaultWeight)} ${unitLbl(ex.unit)}`} · ${ex.equipmentType||"machine"}`} chev onClick={()=>startEditDef(ex,builtin)}/>; })}
+          </div>
+        ):null; })}
+      </div>
+      <div className="pin"><button className="btn btn-pri" onClick={()=>{ setNewEx(blankNewEx()); setModal("create"); }}>Add custom exercise</button></div>
+    </div>
+  );
+
+  // ── Home ──────────────────────────────────────────────────────────────────
+  const mainTmpls=WORKOUT_TEMPLATES.filter(t=>!t.dumbbell);
+  const lastOf=(t)=>[...workouts].reverse().find(w=>w.templateLabel===t.label);
+  const daysOf=(t)=>{ const w=lastOf(t); return w?Math.floor((Date.now()-new Date(w.date))/86400000):null; };
+  const nextTmpl=[...mainTmpls].sort((a,b)=>(lastOf(a)?new Date(lastOf(a).date).getTime():0)-(lastOf(b)?new Date(lastOf(b).date).getTime():0))[0];
+  const exCount=(t)=>[...new Set([...t.exercises,...(profile?.templateExtras?.[t.id]||[])])].filter(id=>exById(id)).length;
+  const nd=daysOf(nextTmpl), lastWorkout=workouts[workouts.length-1];
+  const daysSinceLast=lastWorkout?Math.floor((Date.now()-new Date(lastWorkout.date))/86400000):null;
+  const thisWeek=workouts.filter(w=>Date.now()-new Date(w.date)<7*86400000).length;
+  const openTemplate=(t)=>{ const m=INTENSITY_MODES.iron; setActiveTmpl(t); setExtraExIds([]); setRemovedExIds([]); setPreviewOrder(null); setIntensityMode("iron"); setPreviewSets(m.sets); setPreviewReps(m.reps); setRestTimerDuration(m.restDuration); setScreen("preset_preview"); };
+  return (
+    <div className="app has-tabs">{Overlays}
+      <div className="band" style={{paddingBottom:32}}>
+        <div className="wm">IRONFORM</div>
+        <div className="h mt48">{dayName(nextTmpl.label)[0].toUpperCase()+dayName(nextTmpl.label).slice(1)} is next</div>
+        <div className="capb mt8">{nd===null?"Not done yet":`Last ${dayName(nextTmpl.label)} ${agoPhrase(nd)}`} · {exCount(nextTmpl)} exercises</div>
+        <button className="btn btn-pri mt24" onClick={()=>openTemplate(nextTmpl)}>Start {dayName(nextTmpl.label)}</button>
+      </div>
+      <div className="pad">
+        <div className="flex mt48">{[[workouts.length,"Sessions"],[daysSinceLast===null?"—":daysSinceLast,"Days rest"],[thisWeek,"This week"]].map(([v,l])=><div key={l} className="grow"><div className="num">{v}</div><div className="cap mt8">{l}</div></div>)}</div>
+        <div className="cap mt48 mb8">Other sessions</div>
+        {mainTmpls.filter(t=>t.id!==nextTmpl.id).map(t=>{ const d=daysOf(t); return <Row key={t.id} title={t.label} right={d===null?"Never done":d===0?"Today":agoPhrase(d)} chev onClick={()=>openTemplate(t)}/>; })}
+        <Row title="Dumbbell" right="Push or pull" chev onClick={()=>setModal("dumbbell")}/>
+        <button className="btn btn-sec mt48" onClick={()=>openEditor(null)}>Log past workout</button>
+      </div>
+      <TabBar active="home" go={setScreen}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
