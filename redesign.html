@@ -36,7 +36,7 @@ button{border:0;background:none;cursor:pointer;text-align:inherit}
 .capb{font-size:13px;line-height:16px;font-weight:500}
 .h{font-size:25px;line-height:32px;font-weight:500;margin-left:-1px}
 .num{font-size:20px;line-height:24px;font-weight:500}
-.disp{font-size:31px;line-height:40px;font-weight:500}
+.disp{font-size:72px;line-height:80px;font-weight:500}
 .m{font-weight:500}
 .wm{font-weight:500;letter-spacing:2px}
 .center-t{text-align:center}
@@ -197,6 +197,8 @@ const BUILTIN_EXERCISES=[
   {id:"cable_crunch",     name:"Cable Crunch",                     category:"Core",      unit:"lbs", defaultWeight:40,     increment:5,   equipmentType:"cable"},
   {id:"plank",            name:"Plank",                            category:"Core",      unit:"secs",defaultWeight:30,     increment:5,   equipmentType:"bodyweight"},
   {id:"decline_situp",    name:"Decline Sit-Up",                   category:"Core",      unit:"reps",defaultWeight:0,      increment:1,   equipmentType:"bodyweight"},
+  {id:"decline_reverse_crunch",name:"Decline Reverse Crunch",     category:"Core",      unit:"reps",defaultWeight:0,      increment:1,   equipmentType:"bodyweight"},
+  {id:"pallof_press",     name:"Pallof Press",                     category:"Core",      unit:"lbs", defaultWeight:15,     increment:5,   equipmentType:"cable"},
   {id:"db_chest_press",   name:"DB Chest Press",                   category:"Chest",     unit:"lbs", defaultWeight:40,     increment:5,   equipmentType:"dumbbell"},
   {id:"db_incline_press", name:"DB Incline Press",                 category:"Chest",     unit:"lbs", defaultWeight:30,     increment:5,   equipmentType:"dumbbell"},
   {id:"db_fly",           name:"DB Fly",                           category:"Chest",     unit:"lbs", defaultWeight:10,     increment:5,   equipmentType:"dumbbell"},
@@ -216,21 +218,22 @@ const GOALS={
   maintain:   {label:"Maintain",      increment:1.0,   desc:"Hold current level"},
 };
 const INTENSITY_MODES={
-  iron: {label:"Iron", sets:5,reps:5, restDuration:30},
-  forge:{label:"Forge",sets:4,reps:7, restDuration:45},
-  grind:{label:"Grind",sets:3,reps:10,restDuration:60},
+  recovery:{label:"Recovery",pct:0.65,sets:4,reps:5, restDuration:30},
+  building:{label:"Building",pct:0.75,sets:3,reps:10,restDuration:45},
+  pushing: {label:"Pushing", pct:0.9, sets:2,reps:2, restDuration:60},
+  custom:  {label:"Custom",  pct:null,sets:3,reps:10,restDuration:60},
 };
-const WORKOUT_TEMPLATES=[
+  const WORKOUT_TEMPLATES=[
   {id:"push",   label:"Push Day",     exercises:["bench","incline_db_press","cable_fly","lateral_raise","oh_db_press","tricep_rope","assisted_dip","trap_bar_deadlift","calf_raise"]},
-  {id:"pull",   label:"Pull Day",     exercises:["lat_pulldown","seated_cable_row","single_arm_row","preacher_curl","rope_hammer_curl","cable_bar_curl","leg_curl","leg_extension"]},
+  {id:"pull",   label:"Pull Day",     exercises:["lat_pulldown","seated_cable_row","single_arm_row","preacher_curl","one_arm_curl","hammer_curl","leg_curl","leg_extension"]},
   {id:"legs",   label:"Leg Day",      exercises:["squat","rdl","leg_press","calf_raise","glute_drive","hip_adduction","leg_curl"]},
   {id:"db_push",label:"Dumbbell Push",exercises:["db_chest_press","db_incline_press","db_fly","lateral_raise","oh_db_press","db_tricep_kick","assisted_dip"],dumbbell:true},
   {id:"db_pull",label:"Dumbbell Pull",exercises:["db_pullover","db_bent_row","db_single_arm_row","db_concentration","hammer_curl"],dumbbell:true},
 ];
-const CORE_EX_IDS=["cable_ab_twist","hanging_leg_lift","crunch_machine","cable_crunch","plank","decline_situp"];
+const CORE_EX_IDS=["cable_ab_twist","decline_reverse_crunch","crunch_machine","cable_crunch","plank","decline_situp"];
 
 const roundForEquip=(w,eq)=>((eq==="machine"||eq==="dumbbell")&&(w%5)===2.5)?w+2.5:w;
-const getBigInc=(ex)=>({barbell:2.5,dumbbell:5,cable:5,assisted:2.5}[ex.equipmentType]||ex.increment||5);
+const getBigInc=(ex)=>({barbell:2.5,dumbbell:5,cable:2.5,assisted:2.5}[ex.equipmentType]||ex.increment||5);
 const calcPlates=(perSide)=>{
   let rem=Math.round(perSide*10)/10; const used=[];
   for(const p of [45,25,10,5,2.5]) while(rem>=p-0.01){ used.push(p); rem=Math.round((rem-p)*10)/10; }
@@ -440,10 +443,10 @@ function App(){
   const [activeTmpl,setActiveTmpl]=useState(null);
   const [extraExIds,setExtraExIds]=useState([]);
   const [removedExIds,setRemovedExIds]=useState([]);
-  const [previewSets,setPreviewSets]=useState(5);
-  const [previewReps,setPreviewReps]=useState(5);
+    const [previewSets,setPreviewSets]=useState(3);
+  const [previewReps,setPreviewReps]=useState(10);
   const [previewOrder,setPreviewOrder]=useState(null);
-  const [intensityMode,setIntensityMode]=useState("iron");
+  const [intensityMode,setIntensityMode]=useState("building");
   const [customExIds,setCustomExIds]=useState([]);
 
   const [activeWorkout,setActiveWorkout]=useState(null);
@@ -457,7 +460,7 @@ function App(){
   const [skippedExIds,setSkippedExIds]=useState(new Set());
   const isFinishingRef=useRef(false);
   const [restTimer,setRestTimer]=useState(null);
-  const [restTimerDuration,setRestTimerDuration]=useState(30);
+  const [restTimerDuration,setRestTimerDuration]=useState(45);
   const restIntervalRef=useRef(null);
 
   const [modal,setModal]=useState(null);
@@ -531,7 +534,9 @@ function App(){
   const daysSinceExercise=(exId)=>{ const last=getLastForExercise(exId); return last?(Date.now()-new Date(last.workout.date))/86400000:null; };
   const getLiftHistory=(exId)=>workouts.flatMap(w=>{ const ex=w.exercises?.find(e=>e.id===exId); return ex?[{date:w.date,weight:ex.weight}]:[]; }).sort((a,b)=>new Date(a.date)-new Date(b.date));
 
-  const computeWeightForEx=(exId,def)=>{
+    const computeWeightForEx=(exId,def,iMode)=>{
+    const pct=INTENSITY_MODES[iMode]?.pct, orm=pct&&def.unit==="lbs"&&def.equipmentType!=="assisted"?getEffective1RM(oneRepMaxes,workouts,exId):null;
+    if(orm) return Math.max(roundForEquip(Math.round(orm.value*pct/2.5)*2.5,def.equipmentType),5);
     const last=getLastForExercise(exId), goal=profile?.goal||"hypertrophy";
     if(last){
       const weeks=Math.max(1,Math.round((Date.now()-new Date(last.workout.date))/(7*86400000)));
@@ -541,7 +546,7 @@ function App(){
     return roundForEquip(def.defaultWeight,def.equipmentType);
   };
   const makeWorkoutEx=(exId,def,sets,reps,weight)=>({id:exId,name:def.name,category:def.category,weight,unit:def.unit,sets,reps,increment:def.increment,bigIncrement:getBigInc(def),equipmentType:def.equipmentType||"machine",barbellWeight:def.barbellWeight||null});
-  const buildExerciseList=(ids,sets,reps)=>ids.map(id=>{ const def=exById(id); return def?makeWorkoutEx(id,def,sets,reps,computeWeightForEx(id,def)):null; }).filter(Boolean);
+  const buildExerciseList=(ids,sets,reps,iMode)=>ids.map(id=>{ const def=exById(id); return def?makeWorkoutEx(id,def,sets,reps,computeWeightForEx(id,def,iMode)):null; }).filter(Boolean);
 
   const resetWorkoutState=()=>{ setCurrentExIdx(0); setCompletedSets({}); setPerSetData({}); setNoteFor({}); setSummaryData(null); setDeferredExIds([]); setSkippedExIds(new Set()); setModal(null); };
   const startWorkout=(exercises,sets,reps,meta,added)=>{
@@ -552,10 +557,10 @@ function App(){
   };
   const launchWorkout=(tmpl,extras,removed,sets,reps,orderedIds,iMode)=>{
     const baseIds=orderedIds?[...orderedIds]:[...tmpl.exercises,...extras].filter(id=>!removed.includes(id));
-    if(!tmpl.dumbbell){ const opts=CORE_EX_IDS.filter(id=>!baseIds.includes(id)); if(opts.length) baseIds.push(opts[Math.floor(Math.random()*opts.length)]); }
-    startWorkout(buildExerciseList(baseIds,sets,reps),sets,reps,{templateLabel:tmpl.label,templateId:tmpl.id,intensityMode:iMode||"iron"},extras.filter(id=>!(profile?.templateExtras?.[tmpl.id]||[]).includes(id)));
+    if(!tmpl.dumbbell){ const opts=CORE_EX_IDS.filter(id=>!baseIds.includes(id)); if(opts.length){ const pick=opts[Math.floor(Math.random()*opts.length)]; baseIds.push(pick); if(pick==="cable_ab_twist"&&!baseIds.includes("pallof_press")) baseIds.push("pallof_press"); } }
+    startWorkout(buildExerciseList(baseIds,sets,reps,iMode||"building"),sets,reps,{templateLabel:tmpl.label,templateId:tmpl.id,intensityMode:iMode||"building"},extras.filter(id=>!(profile?.templateExtras?.[tmpl.id]||[]).includes(id)));
   };
-  const launchCustomWorkout=()=>startWorkout(buildExerciseList(customExIds,previewSets,previewReps),previewSets,previewReps,{templateLabel:"Custom",templateId:"custom",intensityMode},[]);
+  const launchCustomWorkout=()=>startWorkout(buildExerciseList(customExIds,previewSets,previewReps,intensityMode),previewSets,previewReps,{templateLabel:"Custom",templateId:"custom",intensityMode},[]);
   const launchDumbbellWorkout=(tmplId)=>{
     const tmpl=WORKOUT_TEMPLATES.find(t=>t.id===tmplId), sets=3, reps=10;
     const exercises=tmpl.exercises.map(id=>{ const def=exById(id); if(!def) return null; const w=Math.max(Math.round(computeWeightForEx(id,def)/3/5)*5,5); return {...makeWorkoutEx(id,def,sets,reps,w),equipmentType:def.equipmentType||"dumbbell",barbellWeight:null}; }).filter(Boolean);
@@ -565,7 +570,7 @@ function App(){
   const addExToActiveWorkout=(exId,defArg)=>{
     const def=defArg||exById(exId); if(!def||activeWorkout?.exercises.some(e=>e.id===exId)) return;
     const ref=activeWorkout.exercises[0], sets=ref?.sets||5, reps=ref?.reps||5;
-    const newExObj=makeWorkoutEx(exId,def,sets,reps,computeWeightForEx(exId,def));
+    const newExObj=makeWorkoutEx(exId,def,sets,reps,computeWeightForEx(exId,def,activeWorkout.intensityMode));
     setActiveWorkout(p=>({...p,exercises:[...p.exercises,newExObj],setRepsMap:{...p.setRepsMap,[exId]:Array(sets).fill(reps)}}));
     setCurrentExIdx(activeWorkout.exercises.length);
     setMidWorkoutAddedExIds(p=>[...p,exId]); setModal(null); showToast(def.name+" added");
@@ -629,7 +634,7 @@ function App(){
   };
   const swapExercise=(oldExId,newExId)=>{
     const newDef=exById(newExId), oldEx=activeWorkout.exercises.find(e=>e.id===oldExId); if(!newDef||!oldEx) return;
-    const newExObj=makeWorkoutEx(newExId,newDef,oldEx.sets,oldEx.reps,computeWeightForEx(newExId,newDef));
+    const newExObj=makeWorkoutEx(newExId,newDef,oldEx.sets,oldEx.reps,computeWeightForEx(newExId,newDef,activeWorkout.intensityMode));
     setActiveWorkout(p=>({...p,exercises:p.exercises.map(e=>e.id===oldExId?newExObj:e),setRepsMap:{...p.setRepsMap,[newExId]:p.setRepsMap[oldExId]||Array(oldEx.sets).fill(oldEx.reps)}}));
     const move=(p)=>{ const n={...p}; for(let i=0;i<oldEx.sets;i++){ if(n[`${oldExId}_${i}`]!==undefined) n[`${newExId}_${i}`]=n[`${oldExId}_${i}`]; delete n[`${oldExId}_${i}`]; } return n; };
     setCompletedSets(move); setPerSetData(move);
@@ -703,7 +708,8 @@ function App(){
     setEditingExDef(null); setModal(null); showToast("Exercise updated");
   };
 
-  const goHome=()=>setScreen("home");
+    const goHome=()=>setScreen("home");
+  const applyMode=(k)=>{ setIntensityMode(k); const m=INTENSITY_MODES[k]; if(m.pct){ setPreviewSets(m.sets); setPreviewReps(m.reps); setRestTimerDuration(m.restDuration); } };
   const totalSets=activeWorkout?activeWorkout.exercises.reduce((a,e)=>a+e.sets,0):0;
   const totalDone=activeWorkout?activeWorkout.exercises.reduce((a,ex)=>a+setDone(ex,completedSets).filter(Boolean).length,0):0;
 
@@ -726,7 +732,7 @@ function App(){
         <div className="cap center-t">{over?"Rest over":"Rest"}</div>
         <div className="disp center-t mt8">{over?"Go":restTimer}</div>
         <div className="cap center-t">{over?"Do your next set":"seconds"}</div>
-        {!over&&<div className="bar mt16"><i style={{width:`${(restTimer/restTimerDuration)*100}%`,transition:"width 1s linear"}}/></div>}
+        {!over&&<div className="bar mt16"><i style={{width:`${((restTimerDuration-restTimer)/restTimerDuration)*100}%`,transition:"width 1s linear"}}/></div>}
         {upLabel&&<div className="mt24"><div className="cap">Up next</div><div className="m mt8">{upLabel}</div><div className="cap mt8">{upDetail}</div></div>}
         <button className="btn btn-sec mt24" onClick={stopRest}>{over?"Got it":"Skip rest"}</button>
       </Dialog>
@@ -935,7 +941,8 @@ function App(){
   if(screen==="preset_preview"&&activeTmpl){
     const tmpl=activeTmpl, saved=profile?.templateExtras?.[tmpl.id]||[];
     const baseIds=[...new Set([...tmpl.exercises,...saved,...extraExIds])].filter(id=>!removedExIds.includes(id)&&exById(id)).sort((a,b)=>(exById(a).category==="Legs"?1:0)-(exById(b).category==="Legs"?1:0));
-    const allIds=(previewOrder||baseIds).filter(id=>baseIds.includes(id));
+        const allIds=previewOrder?[...previewOrder.filter(id=>baseIds.includes(id)),...baseIds.filter(id=>!previewOrder.includes(id))]:baseIds;
+    const flipOrder=()=>{ const pin=(id)=>["Legs","Core"].includes(exById(id).category); setPreviewOrder([...allIds.filter(id=>!pin(id)).reverse(),...allIds.filter(pin)]); };
     const move=(idx,dir)=>{ const arr=[...allIds],ni=idx+dir; if(ni<0||ni>=arr.length) return; [arr[idx],arr[ni]]=[arr[ni],arr[idx]]; setPreviewOrder(arr); };
     const remove=(exId)=>{
       if(extraExIds.includes(exId)) setExtraExIds(p=>p.filter(id=>id!==exId)); else setRemovedExIds(p=>[...p,exId]);
@@ -949,12 +956,12 @@ function App(){
           <div className="h mt32">{tmpl.label}</div>
           <div className="cap mt8">{allIds.length} exercises</div>
           <div className="mt32">
-            <Controls mode={intensityMode} onMode={k=>{ const m=INTENSITY_MODES[k]; setIntensityMode(k); setPreviewSets(m.sets); setPreviewReps(m.reps); setRestTimerDuration(m.restDuration); }} sets={previewSets} onSets={setPreviewSets} reps={previewReps} onReps={setPreviewReps} rest={restTimerDuration} onRest={setRestTimerDuration}/>
+            <Controls mode={intensityMode} onMode={applyMode} sets={previewSets} onSets={setPreviewSets} reps={previewReps} onReps={setPreviewReps} rest={restTimerDuration} onRest={setRestTimerDuration}/>
           </div>
-          <div className="between mt16"><span className="cap">Exercises · {allIds.length}</span><button className="sq wide" onClick={()=>openAddEx("preview")}>Add exercise</button></div>
+          <div className="between mt16"><span className="cap">Exercises · {allIds.length}</span><div className="flex gap8"><button className="sq wide" onClick={flipOrder}>Reverse</button><button className="sq wide" onClick={()=>openAddEx("preview")}>Add exercise</button></div></div>
           {allIds.map((id,idx)=>{ const def=exById(id); return (
             <div key={id} className="rw">
-              <div className="grow"><div>{def.name}</div><div className="cap">{def.unit==="reps"?"Bodyweight":`${num(computeWeightForEx(id,def))} ${unitLbl(def.unit)}`}</div></div>
+              <div className="grow"><div>{def.name}</div><div className="cap">{def.unit==="reps"?"Bodyweight":`${num(computeWeightForEx(id,def,intensityMode))} ${unitLbl(def.unit)}`}</div></div>
               <div className="flex" style={{alignItems:"center"}}>
                 <button className="sq" style={{background:"none"}} aria-label="Move up" disabled={idx===0} onClick={()=>move(idx,-1)}><Icon n="u" c={idx===0?"var(--ring)":"var(--ink)"}/></button>
                 <button className="sq" style={{background:"none"}} aria-label="Move down" disabled={idx===allIds.length-1} onClick={()=>move(idx,1)}><Icon n="d" c={idx===allIds.length-1?"var(--ring)":"var(--ink)"}/></button>
@@ -976,7 +983,7 @@ function App(){
         <div className="h mt32">Build your workout</div>
         <div className="cap mt8">Pick exercises, then begin</div>
         <div className="mt32">
-          <Controls mode={intensityMode} onMode={k=>{ const m=INTENSITY_MODES[k]; setIntensityMode(k); setPreviewSets(m.sets); setPreviewReps(m.reps); setRestTimerDuration(m.restDuration); }} sets={previewSets} onSets={setPreviewSets} reps={previewReps} onReps={setPreviewReps} rest={restTimerDuration} onRest={setRestTimerDuration}/>
+          <Controls mode={intensityMode} onMode={applyMode} sets={previewSets} onSets={setPreviewSets} reps={previewReps} onReps={setPreviewReps} rest={restTimerDuration} onRest={setRestTimerDuration}/>
         </div>
         <div className="between mt16"><span className="cap">Selected · {customExIds.length}</span><button className="sq wide" onClick={()=>openAddEx("builder")}>Add exercise</button></div>
         {customExIds.map(id=>{ const def=exById(id); return def?<div key={id} className="rw"><div>{def.name}</div><button className="link" onClick={()=>setCustomExIds(p=>p.filter(x=>x!==id))}>Remove</button></div>:null; })}
@@ -1000,8 +1007,8 @@ function App(){
     const perSide=isBarbell&&ex.weight>barbellW?(ex.weight-barbellW)/2:null;
     const wText=(i)=>{ const k=`${ex.id}_${i}`, w=perSetData[k]?.weight??ex.weight; return ex.unit==="secs"?"":ex.unit==="reps"?"BW":`${num(w)} ${unitLbl(ex.unit)}`; };
     const repsOf=(i)=>perSetData[`${ex.id}_${i}`]?.reps??setRepsArr[i];
-    const mainLabel=nextSet>=0?`Complete set ${nextSet+1}`:nextIdx>=0?"Next exercise":"Finish workout";
-    const mainAction=()=>{ if(nextSet>=0) toggleSet(ex.id,nextSet); else if(nextIdx>=0) setCurrentExIdx(nextIdx); else finishWorkoutWithState(completedSets); };
+        const mainLabel=nextIdx>=0?"Next exercise":"Finish workout";
+    const mainAction=()=>{ if(nextIdx>=0) setCurrentExIdx(nextIdx); else finishWorkoutWithState(completedSets); };
     return (
       <div className="app has-pin">{Overlays}
         <div className="band">
@@ -1021,12 +1028,14 @@ function App(){
             </div>
             <button className="sq wide" style={{gap:8}} onClick={()=>setModal("more")}><Icon n="dots"/>More</button>
           </div>
-          <div className="between mt32">
+          <div className="between mt32" style={{gap:4}}>
             <button className="sq big" aria-label="Decrease weight" onClick={()=>adjustWeightGlobal(ex.id,-bigInc)}><Icon n="mi"/></button>
+            <button className="sq" style={{width:44,height:56,fontSize:13}} aria-label="Decrease weight by 0.25" onClick={()=>adjustWeightGlobal(ex.id,-0.25)}>−.25</button>
             <div className="center-t" style={{height:56,flex:1}}>
               <WeightInput key={`${ex.id}_${ex.weight}`} value={ex.weight} onCommit={v=>adjustWeightGlobal(ex.id,v-ex.weight)}/>
               <div className="cap">{ex.unit==="reps"?"bw":unitLbl(ex.unit)}</div>
             </div>
+            <button className="sq" style={{width:44,height:56,fontSize:13}} aria-label="Increase weight by 0.25" onClick={()=>adjustWeightGlobal(ex.id,0.25)}>+.25</button>
             <button className="sq big" aria-label="Increase weight" onClick={()=>adjustWeightGlobal(ex.id,bigInc)}><Icon n="pl"/></button>
           </div>
           {perSide!==null&&<div className="cap center-t mt8">{num(perSide)} per side · {calcPlates(perSide).join(", ")}</div>}
@@ -1052,7 +1061,7 @@ function App(){
             })}
           </div>
         </div>
-        <div className="pin"><button className="btn btn-pri" onClick={mainAction}>{mainLabel}</button></div>
+        {nextSet<0&&<div className="pin"><button className="btn btn-pri" onClick={mainAction}>{mainLabel}</button></div>}
       </div>
     );
   }
@@ -1264,7 +1273,7 @@ function App(){
   const lastWorkout=workouts[workouts.length-1];
   const daysSinceLast=lastWorkout?Math.floor((Date.now()-new Date(lastWorkout.date))/86400000):null;
   const thisWeek=workouts.filter(w=>Date.now()-new Date(w.date)<7*86400000).length;
-  const openTemplate=(t)=>{ const m=INTENSITY_MODES.iron; setActiveTmpl(t); setExtraExIds([]); setRemovedExIds([]); setPreviewOrder(null); setIntensityMode("iron"); setPreviewSets(m.sets); setPreviewReps(m.reps); setRestTimerDuration(m.restDuration); setScreen("preset_preview"); };
+  const openTemplate=(t)=>{ const m=INTENSITY_MODES.building; setActiveTmpl(t); setExtraExIds([]); setRemovedExIds([]); setPreviewOrder(null); setIntensityMode("building"); setPreviewSets(m.sets); setPreviewReps(m.reps); setRestTimerDuration(m.restDuration); setScreen("preset_preview"); };
   return (
     <div className="app has-tabs">{Overlays}
       <div className="band" style={{paddingBottom:32}}>
