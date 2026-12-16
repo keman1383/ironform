@@ -1001,9 +1001,9 @@ function App(){
     const isBarbell=ex.equipmentType==="barbell", barbellW=ex.barbellWeight||45;
     const progress=totalSets>0?totalDone/totalSets:0;
     const nextIdx=findNext(exs,completedSets,currentExIdx,deferredExIds,skippedExIds);
-    let last=null, pb=0;
-    workouts.forEach(w=>{ const e=w.exercises?.find(x=>x.id===ex.id); if(!e) return; last=e; const m=e.setData?.length>0?Math.max(...e.setData.map(s=>s.weight||0)):e.weight||0; if(m>pb) pb=m; });
-    const lastTxt=last?`Last time ${num(last.setData?.[0]?.weight??last.weight)} × ${last.setData?.[0]?.reps??last.reps}${pb>0?` · Best ${num(pb)}`:""}`:"First time";
+    let last=null, pb=0, first=null, n=0;
+    workouts.forEach(w=>{ const e=w.exercises?.find(x=>x.id===ex.id); if(!e) return; last=e; if(!e.skipped){ n++; if(!first) first=e; } const m=e.setData?.length>0?Math.max(...e.setData.map(s=>s.weight||0)):e.weight||0; if(m>pb) pb=m; });
+    const lastTxt=last?`Last time ${num(last.setData?.[0]?.weight??last.weight)} × ${last.setData?.[0]?.reps??last.reps}${pb>0?` · Best ${num(pb)}`:""}${n>1?` · First ${num(first.setData?.[0]?.weight??first.weight)}`:""}`:"First time";
     const perSide=isBarbell&&ex.weight>barbellW?(ex.weight-barbellW)/2:null;
     const wText=(i)=>{ const k=`${ex.id}_${i}`, w=perSetData[k]?.weight??ex.weight; return ex.unit==="secs"?"":ex.unit==="reps"?"BW":`${num(w)} ${unitLbl(ex.unit)}`; };
     const repsOf=(i)=>perSetData[`${ex.id}_${i}`]?.reps??setRepsArr[i];
