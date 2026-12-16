@@ -1,22 +1,37 @@
-# IRONFORM — Handoff v16
+# IRONFORM — Handoff v18
 
 ## App Overview
 Single-file PWA. React (UMD/Babel, no build step), Firebase Auth + Firestore. Mobile-first (iOS home screen PWA). Deployed by replacing the hosted `.html` file.
 
-**Current version:** 2.11.1  
+**Deployed version:** 2.11.1 (pre-redesign).
+**In testing:** full UI redesign, `redesign.html` — not yet deployed. No version string is set in the file; assign one at deploy.
 **Firebase project:** `trainerdata-c5e64` — credentials hardcoded. Keep private.
+
+> The redesign is a rewrite of the UI layer and several flows. Sections below describe the **redesign** (current source of truth). Where it differs from 2.11.1, that is called out.
 
 ---
 
 ## Working Style
 - Targeted `str_replace` for narrow changes; confirm scope before non-trivial work
 - User deploys by replacing the hosted file; comfortable with short manual edits
+- Edit deliveries: find/replace pairs with original-file line numbers, ordered bottom to top so numbers don't shift
+
+---
+
+## Design System (redesign)
+- Font: Zilla Slab (400/500), Georgia fallback
+- Tokens (`:root`): `--bg #F5F0E8`, `--surface #EDE5D4`, `--surface-press #DDD2BA`, `--line #D9CFB8`, `--ink #2B1D12`, `--muted #6B5A48`, `--ring #C9BFA6`, `--ok #2D5A3D`, `--band #F0A04B` (orange header band), `--band-btn`, `--band-track`
+- Every screen opens with an orange `.band` header; bottom `TabBar` (Train / Goals / History / Profile) on tabbed screens; `.pin` bottom-pinned primary button on flow screens
+- Common classes: `.btn btn-pri/btn-sec`, `.sq` (square icon button), `.rw` (row), `.in` (input), `.seg`/`.chip`, `.sheet` (bottom sheet), `.dialog` (centered), `.disp` (rest countdown, 72px)
 
 ---
 
 ## Screens
-`home` → `preset_preview` → `workout` → `summary`  
-Also: `custom_builder`, `goals`, `history`, `profile`, `exercise_db`, `food_log`
+`home` → `preset_preview` → `workout` → `summary`
+Also: `custom_builder`, `goals`, `history`, `profile`, `exercise_db`.
+**Removed in redesign:** `food_log`.
+
+All sheets/dialogs are driven by a single `modal` string: `dumbbell`, `addEx`, `create`, `goal`, `editor`, `addTpl`, `exDef`, `delWorkout`, `quit`, `more`, `swap`, `equip`, `note`. The rest-timer dialog is separate (driven by `restTimer`).
 
 ---
 
@@ -30,67 +45,76 @@ Also: `custom_builder`, `goals`, `history`, `profile`, `exercise_db`, `food_log`
 | `perSetData` | `{ "${exId}_${setIdx}": { weight, reps } }` |
 | `skippedExIds` | `Set<exId>` — reset on launch/cancel |
 | `deferredExIds` | "come back later" queue |
-| `midWorkoutAddedExIds` | Snapshotted in `finishWorkoutWithState` before state clears |
-| `restTimerDuration` | Default 60s; adjustable in 15s increments on preset preview |
+| `midWorkoutAddedExIds` | Exercises added after launch (and preview extras not already in `templateExtras`); drives the "Keep these?" prompt |
+| `modal` | String key of the open sheet/dialog (see Screens) |
+| `intensityMode` | Preview/builder mode key. Default `"building"` |
+| `previewSets` / `previewReps` | Preview/builder set and rep counts. Defaults 3 / 10 |
+| `previewOrder` | Manual/reversed exercise order on preview; `null` = default order. Reset on `openTemplate` |
+| `restTimerDuration` | Default 45s; adjustable in 15s steps on preview/builder |
+| `restTimer` | Countdown value (null = no dialog; 0 = "Go" state) |
 | `builtinOverrides` | `{ [exId]: {...} }` from `profile.builtinExOverrides` |
 | `isFinishingRef` | `useRef(false)` — guards double-call of `finishWorkoutWithState` |
-| `dumbbellModal` | `bool` — controls Push/Pull bottom sheet on home screen |
-| `foodEntries` | Array of food log entries loaded from Firestore, newest first |
-| `foodDesc` | Controlled input — food description |
-| `foodQty` | Controlled input — quantity (number) |
-| `foodUnit` | Controlled input — unit string from dropdown |
-| `progressEx` | Selected exercise ID on History → Progress tab. Empty string falls back to the first exercise with history. |
+| `measurements` / `newMeasurement` | Body measurements (belly, arms) |
+| `progressEx` | Selected exercise ID on History → Progress. Empty string falls back to first exercise with history |
+| `addCtx` | `"preview"` / `"workout"` / `"builder"` — where the Add Exercise sheet adds to |
 
 ### Key Functions
-- **`computeWeightForEx(exId, def, iModeKey)`** — 1RM×pct → history progression → default. Single path used everywhere.
-- **`computeWeightForExDB(exId, def)`** — calls `computeWeightForEx`, divides by 3, rounds to nearest 5, floors at 5. Used only for dumbbell workouts.
+- **`computeWeightForEx(exId, def, iMode)`** — if `iMode` has a `pct` and the exercise is lbs and not assisted and a 1RM exists: `round(1RM × pct / 2.5) × 2.5` via `roundForEquip`, floor 5. Otherwise history progression (`safeProgressWeight`), otherwise `defaultWeight`. `iMode` optional; omitted = history/default only.
+- **`buildExerciseList(ids, sets, reps, iMode)`** — passes mode through to `computeWeightForEx`.
+- **`applyMode(k)`** — sets `intensityMode`; for non-Custom modes also sets preview sets/reps/rest from the mode. Custom leaves them untouched.
 - **`getEffective1RM`** — fresh stored (≤15d) → Epley → expired stored
-- **`calcEpley1RM`** — best `weight × (1 + reps/30)` across history; skips `ex.skipped === true`
+- **`calcEpley1RM`** — best `weight × (1 + reps/30)` from the most recent non-skipped workout with that exercise
 - **`safeProgressWeight(current, goal, weeksSince, unit)`** — per-week cap; units: `lbs:10, reps:2, secs:15`
+- **`launchWorkout(tmpl, extras, removed, sets, reps, orderedIds, iMode)`** — builds list, injects one random `CORE_EX_IDS` entry (not for dumbbell templates). If the pick is `cable_ab_twist`, `pallof_press` is also added. Default mode `"building"`.
+- **`launchCustomWorkout`** — builds from `customExIds` with `previewSets/Reps` and current `intensityMode`
+- **`launchDumbbellWorkout(tmplId)`** — fixed 3×10, 60s rest, no core injection, no preset preview. Weights = `computeWeightForEx` (no mode) ÷ 3, rounded to nearest 5, floor 5 (inlined; `computeWeightForExDB` no longer exists). Stored `intensityMode:"grind"` (legacy label; not a key in `INTENSITY_MODES`).
+- **`flipOrder`** (preview) — reverses the order of all non-Legs/non-Core exercises; Legs and Core exercises stay pinned at the end in their current relative order. Applies to the current list including manual reordering; tapping again reverses back. Session-only (stored in `previewOrder`).
 - **`finishWorkoutWithState`** — builds record, stamps `skipped:true`, detects PRs and matched goals; guarded by `isFinishingRef`
-- **`toggleSet`** — mark/unmark; auto-advance, rest timer, or auto-finish; deferred auto-clear in `setTimeout(0)`
-- **`adjustWeightGlobal`** — snapshots exercise + `completedSets` before updater (see Known Issues)
-- **`addExToActiveWorkout`** — two chained functional updaters; second navigates to new exercise
-- **`removeSet(exId, si)`** — re-indexes `completedSets` and `perSetData`; hidden when 1 set remains
-- **`swapExercise`** — migrates `completedSets`/`perSetData` key prefixes `oldExId_N` → `newExId_N`
-- **`launchDumbbellWorkout(tmplId)`** — fixed 3×10, 60s rest, no core injection, no preset preview. Uses `computeWeightForExDB` for all weights. Sets `intensityMode:"grind"` for history label consistency.
-- **`calcPlates(perSide)`** — greedy plate breakdown for a given per-side weight. Uses [45, 25, 10, 5, 2.5]. Returns array of plate values (e.g. `[45, 25, 2.5]`). Float-safe via `Math.round(x * 10) / 10`.
-- **`addFoodEntryRecord(entry)`** — optimistic local state update + Firestore write to `foodEntries` subcollection
-- **`deleteFoodEntryRecord(entry)`** — removes by `_id` from local state + Firestore
+- **`toggleSet`** — mark/unmark; on exercise completion auto-advances via `findNext` (150ms), else starts rest timer; auto-finishes when all sets done
+- **`adjustWeightGlobal(exId, delta)`** — updates `ex.weight` and uncompleted sets' `perSetData` (see Known Issues)
+- **`addExToActiveWorkout`**, **`removeSet`**, **`swapExercise`** (migrates `completedSets`/`perSetData` key prefixes), **`deferCurrent`**, **`skipCurrent`**
+- **`addExToActiveWorkout` / `swapExercise`** compute weight with `activeWorkout.intensityMode`
+- **`calcPlates(perSide)`** — greedy plates [45, 25, 10, 5, 2.5]; float-safe
+- **`findNext(exs, cs, from, deferred, skipped)`** — next incomplete exercise, preferring non-deferred ahead of current, then wrapping
 
 ### Firebase Collections
-`users/{uid}` — profile, templateExtras, builtinExOverrides  
-`users/{uid}/workouts/{id}` — date, exercises w/ setData, intensityMode, templateLabel  
-`users/{uid}/customExercises/{fid}`  
-`users/{uid}/liftGoals/{id}` — exId, targetWeight  
-`users/{uid}/oneRepMaxes/{exId}` — weight, updatedAt  
-`users/{uid}/foodEntries/{id}` — description, quantity, unit, timestamp (ISO string)  
-`fbDel1RM` is inline via `db.collection(...).doc(exId).delete()`.
+`users/{uid}` — profile, templateExtras, builtinExOverrides
+`users/{uid}/workouts/{id}` — date, exercises w/ setData, intensityMode, templateLabel
+`users/{uid}/customExercises/{fid}`
+`users/{uid}/liftGoals/{id}` — exId, targetWeight
+`users/{uid}/oneRepMaxes/{exId}` — weight, updatedAt
+`users/{uid}/measurements/{id}` — date, belly, arms (inches; either may be null)
+`users/{uid}/foodEntries/{id}` — description, quantity, unit, timestamp. **Collection and `fb.*FoodEntry` helpers still exist but the redesign has no UI for them.**
 
-> **Note:** `foodEntries` queries by `timestamp desc` — Firestore may require a composite index on first use. Load is wrapped in try/catch and fails silently until the index is created.
-
-### Components
-`App` (monolithic), `MidWorkoutAddModal` (extracted — fixes iOS keyboard bug), `ModalStrict`, `Modal`, `MiniChart`, `CalendarView`, `Confetti`, `IntensityModePicker`, `Stepper`, `NavBar`
+### Components / Primitives
+`App` (monolithic; all screens are returned from it — no nested component definitions, so inputs keep focus), `Sheet`, `Dialog`, `Nav`, `HBtn`, `TabBar`, `Seg`, `Chips`, `Field`, `Row`, `Step`, `Controls` (intensity picker + sets/reps/rest steppers), `ExSelect`, `ExerciseForm`, `WeightInput`, `Icon`, `Chart`, `Calendar`.
+**Replaced from 2.11.1:** `MiniChart`→`Chart`, `CalendarView`→`Calendar`, `NavBar`→`TabBar`, `Stepper`→`Step`, `IntensityModePicker`→`Controls`, `Modal`/`ModalStrict`/`MidWorkoutAddModal`→`Sheet`/`Dialog`. `Confetti` dropped.
 
 ---
 
 ## Exercise System
-- 51 built-ins across 7 categories + custom exercises in Firestore
+- 52 built-ins across Chest/Back/Legs/Shoulders/Arms/Core + custom exercises in Firestore
 - `allExercises` = `BUILTIN_EXERCISES` + `builtinOverrides` + `customExs` (merged at render)
 - Equipment types: `barbell`, `dumbbell`, `cable`, `assisted`, `machine`, `bodyweight`
-- `bigIncrement`: barbell/assisted → 2.5; dumbbell/cable → 5; machine/bodyweight → `ex.increment`
-- **Assisted logic is inverted** — lower weight = PR/progress. Applied in `computeWeightForEx`, `finishWorkoutWithState`, summary, and goal achievement checks.
-- **`unit:"secs"`** — used by Plank. Hides weight adjuster in set row, labels counter "secs", stores duration in the `reps` field. Excluded from volume calc. `safeProgressWeight` caps at 15s/week.
-- **`CORE_EX_IDS`** — 7 core exercise IDs; one is randomly injected into every built-in workout at launch (not shown on preset preview — known limitation). Not injected into dumbbell workouts.
+- `getBigInc` (large weight button): barbell 2.5, assisted 2.5, **cable 2.5 (was 5)**, dumbbell 5; machine/bodyweight use `ex.increment`
+- **Assisted logic is inverted** — lower weight = PR/progress. Applied in `computeWeightForEx`, `finishWorkoutWithState`, summary, and goal checks.
+- **`unit:"secs"`** — Plank. Stores duration in the `reps` field; excluded from volume. `safeProgressWeight` caps at 15s/week.
+- **`CORE_EX_IDS`** — `cable_ab_twist`, `decline_reverse_crunch`, `crunch_machine`, `cable_crunch`, `plank`, `decline_situp`. One random pick is appended to every non-dumbbell template workout at launch (not shown on preview — known limitation). **`hanging_leg_lift` removed from the rotation** but kept in `BUILTIN_EXERCISES` so history resolves; it can still be added manually.
+- **Pallof pairing** — `pallof_press` (Core, cable, 15 lb default) is not in the random pool. It is added whenever the random pick is `cable_ab_twist`.
+
+### Added this session
+- `decline_reverse_crunch` — Decline Reverse Crunch, Core, bodyweight reps
+- `pallof_press` — Pallof Press, Core, cable, 15 lb, increment 5
 
 ### Built-in Exercises of Note
 - **Plank** — Core, bodyweight, `unit:"secs"`, default 30s
 - **Pull-Up** — Back, bodyweight, reps
 - **Pull-Up (Assisted)** — Back, assisted, lbs (inverted logic)
-- **Incline Press** — Chest, barbell (formerly "Incline Dumbbell Press")
+- **Incline Press** (`incline_db_press`) — Chest, barbell
+- **One Arm Cable Curl** (`one_arm_curl`) — Arms, cable. Josh's actual curl is split-stance, arm behind body.
 
-### Dumbbell-Only Exercises (added v2.9.1)
-These are flagged `equipmentType:"dumbbell"` and only appear in dumbbell templates. They are visible in the exercise DB.
+### Dumbbell-Only Exercises
+Flagged `equipmentType:"dumbbell"`, used in dumbbell templates, visible in the exercise DB.
 
 | ID | Name |
 |---|---|
@@ -108,77 +132,95 @@ Reused existing dumbbell exercises: `lateral_raise`, `oh_db_press`, `hammer_curl
 ---
 
 ## Workout Templates
-Regular templates (appear as home tiles, get core injection):
-- `push` — Push Day (now includes `squat`, `calf_raise`)
-- `pull` — Pull Day (now includes `leg_curl`, `leg_extension`)
-- `legs` — Leg Day
+Regular templates (home screen; get core injection):
+- `push` — Push Day: `bench`, `incline_db_press`, `cable_fly`, `lateral_raise`, `oh_db_press`, `tricep_rope`, `assisted_dip`, `trap_bar_deadlift`, `calf_raise`
+- `pull` — Pull Day: `lat_pulldown`, `seated_cable_row`, `single_arm_row`, `preacher_curl`, `one_arm_curl`, `hammer_curl`, `leg_curl`, `leg_extension`
+- `legs` — Leg Day: `squat`, `rdl`, `leg_press`, `calf_raise`, `glute_drive`, `hip_adduction`, `leg_curl`
 
-Dumbbell templates (flagged `dumbbell:true` — excluded from home tiles, excluded from core injection, launched via bottom sheet only):
-- `db_push` — Dumbbell Push: `db_chest_press`, `db_incline_press`, `db_fly`, `lateral_raise`, `oh_db_press`, `db_tricep_kick`, `assisted_dip`
-- `db_pull` — Dumbbell Pull: `db_pullover`, `db_bent_row`, `db_single_arm_row`, `db_concentration`, `hammer_curl`
+Pull Day changes this session: `rope_hammer_curl` → `one_arm_curl`; `hammer_curl` added as the biceps finisher; dead reference `cable_bar_curl` (never defined, silently dropped) removed. Past `rope_hammer_curl` history is untouched.
 
----
+Dumbbell templates (`dumbbell:true` — excluded from home list and core injection; launched from the "Dumbbell" row → sheet):
+- `db_push` — `db_chest_press`, `db_incline_press`, `db_fly`, `lateral_raise`, `oh_db_press`, `db_tricep_kick`, `assisted_dip`
+- `db_pull` — `db_pullover`, `db_bent_row`, `db_single_arm_row`, `db_concentration`, `hammer_curl`
 
-## Intensity Modes
-| Mode | % 1RM | Sets | Reps |
-|---|---|---|---|
-| Recovery | 65% | 4 | 5 |
-| Building | 75% | 3 | 10 |
-| Pushing | 90% | 2 | 2 |
-| Custom | — | user | user |
-
-Dumbbell workouts bypass intensity mode entirely (fixed 3×10, 60s rest). Stored as `intensityMode:"grind"` in workout record.
+**Home layout:** Push and Pull are large buttons in the orange band; Legs, Dumbbell, Custom are rows under "Other sessions"; "Log past workout" button at the bottom.
 
 ---
 
-## Food Log (added v2.10.0)
-Frictionless food logging — no nutrition data, just description + quantity + unit + timestamp.
+## Intensity Modes (restored this session)
+| Mode | % 1RM | Sets | Reps | Rest |
+|---|---|---|---|---|
+| Recovery | 65% | 4 | 5 | 30s |
+| Building (default) | 75% | 3 | 10 | 45s |
+| Pushing | 90% | 2 | 2 | 60s |
+| Custom | — | user (default 3) | user (default 10) | user (default 60s) |
 
-**Entry point:** Full-width "Food Log" button on home screen, stacked below the 2-column Quick Actions grid.
-
-**`food_log` screen:**
-- Description (text input), Quantity (number input), Unit (dropdown)
-- Unit options: *(blank — "none")*, oz, fl oz, cup, tbsp, tsp, g, kg, lb, slice, piece
-- "Log It" button disabled until desc + qty are filled
-- Recents list below input — last 10 unique entries (deduped by desc+qty+unit). Tap any to re-log instantly with a new timestamp (no confirmation needed).
-
-**History integration:** Third tab "Food Log" added to History screen alongside Workout Log and Calendar. Entries grouped by day, showing description, quantity/unit, and time. × button to delete individual entries.
-**Data shape:** `{ description: string, quantity: number, unit: string, timestamp: ISO string, _id: string }`
+- Selected on the preview and custom-builder screens via `Controls`; sets/reps/rest steppers adjust from there. Selecting Custom keeps the current stepper values; selecting any other mode overwrites them.
+- Weight comes from 1RM × pct when a 1RM (stored, ≤15d, or Epley from history) exists, for lbs non-assisted exercises. Otherwise history progression, otherwise default. Custom has no pct.
+- Dumbbell workouts bypass modes entirely (fixed 3×10, 60s). Stored as `intensityMode:"grind"`.
+- The redesign had briefly used Iron/Forge/Grind (5×5/4×7/3×10); that system is gone. Old workout records may carry `"iron"`, `"forge"`, `"grind"`, or the old mode names; nothing looks these up.
 
 ---
 
-## Progress Tab (added v2.11.0)
-Fourth History tab ("Progress"), between Calendar and Food Log. Charts logged weight over time for one exercise at a time.
+## Preview Screen
+- Intensity `Controls`, exercise list with up/down reorder and Remove, **Reverse** button (see `flipOrder`) beside **Add exercise**
+- Preview weights use the selected mode
+- Removing a saved template extra also removes it from `profile.templateExtras`
+- `allIds` merges `previewOrder` with any exercises added after the order was set (fixed this session — previously exercises added after a reorder were hidden)
 
-- Exercise `<select>` grouped by category via `<optgroup>`. Only lists exercises with at least one logged workout.
-- **Excluded for now:** `equipmentType:"assisted"` (inverted logic) and `unit:"secs"` (Plank).
-- Stats row: Latest, Best (max), Change (last − first; green if ≥ 0, rust if negative). Session count below the chart.
-- Data source: `getLiftHistory(exId)` (the `ex.weight` stored per workout). No schema change, no new Firestore reads.
-- Reuses `MiniChart` without a target line. `targetWeight` is now optional in `MiniChart`: the dashed line and label render only when it is non-null, and it is excluded from the min/max scale when absent.
+## Workout Screen
+- Header: Previous / template label + "n of N" / Quit; workout progress bar fills left to right
+- Weight control row: `[−big] [−.25] value [+.25] [+big]`. Big step = `bigIncrement` per equipment. Weight value is an editable input (`WeightInput`).
+- Barbell: per-side weight and plate list under the weight
+- History line under the exercise name: `Last time W × R · Best B · First F`. Last = first set of the most recent logged session; Best = max weight across all logged sessions (for assisted exercises this is still the max, i.e. the worst session — deliberately left as is); First = first set's weight of the earliest non-skipped session, shown only when there are 2+ non-skipped sessions. "First time" if no history. Computed in the workout-screen history loop (`last`, `pb`, `first`, `n`).
+- Sets are logged by tapping the circle/label (`set-l` button) on any row; tapping a completed set un-completes it. **The "Complete set" button was removed.** The bottom pinned button appears only when the current exercise has no sets left, as "Next exercise" (or "Finish workout" when nothing remains).
+- **More** sheet: Come back later, Skip exercise, Add set, Remove last set, Add exercise, Swap exercise, Change equipment, Set a goal, Add note, Finish workout
+- **Rest dialog:** 72px countdown / "Go"; progress bar fills left to right as time elapses; shows next set and weight
+
+## Summary Screen
+Stats (exercises, sets done, PRs, volume), "Keep these?" row to add mid-workout additions to the template, goals reached, exercise list with PR marks.
+
+---
+
+## Profile
+Training goal (strength / muscle growth / endurance / maintain), body measurements (belly, arms, last 8 shown), one-rep maxes (Bench, Squat, Lat Pull Down editable; others via Epley), custom exercises, Exercise database link, sign out.
+
+## History
+Tabs: Log, Calendar, Progress. (Food Log tab removed.) Log supports edit and delete of past workouts and logging a past workout.
+
+## Progress Tab
+Charts logged weight over time for one exercise at a time.
+- Exercise `<select>` grouped by category; only exercises with at least one logged workout.
+- **Excluded for now:** `equipmentType:"assisted"` and `unit:"secs"`.
+- Stats: Latest, Best, Change. Session count under the chart.
+- Data: `getLiftHistory(exId)`. `Chart` x-axis spans first logged date to today.
+
+---
+
+## Food Log (removed from UI in redesign)
+The 2.11.x Food Log (home button, `food_log` screen, History tab) is not in the redesign. `fb.getFoodEntries/addFoodEntry/deleteFoodEntry` and the `foodEntries` collection remain, unused. Existing entries are still in Firestore. Decide whether to restore it or delete the dead helpers.
 
 ---
 
 ## Quirks & Gotchas
-- **Barbell plate breakdown** — both the global weight header and per-set display show per-side weight + plate list (e.g. `27.5 per side · 25, 2.5`). Rendered via IIFE calling `calcPlates`. Assumes 45lb bar; plate options: 45, 25, 10, 5, 2.5.
 - **No build step** — single `<script type="text/babel">`, no imports.
-- **`circleBackToDeferred` must be declared before `skipToNext`** — const arrows don't hoist; breaking this = blank workout screen.
-- **`defaultWeight` is a seed, not a floor** — floor in `computeWeightForEx` is `Math.max(scaled, 5)`.
-- **Profile card headers** — use `card-header` / `card-header-navy` CSS classes with `margin:-16px -16px 12px`. Cards must NOT have `padding:0` or headers bleed outside the boundary.
-- **Global weight display box** — `width:148, overflow:"hidden"` inline. Do not revert to `minWidth`.
-- **Per-set weight display box** — `width:64` inline, `fontSize:13`.
-- **Pre-workout extras → post-workout prompt** — `launchWorkout` seeds `midWorkoutAddedExIds` with extras not already in `templateExtras`, so the "Keep these?" prompt fires for preview-screen additions too.
-- **1RM UI** on Profile covers Bench, Squat, Lat Pull Down only. All others via inline 🎯 + Epley.
-- **Goal progress for assisted exercises** — uses inverted pct: `goal.targetWeight / current` instead of `current / goal.targetWeight`.
-- **Dumbbell template `dumbbell:true` flag** — used to exclude from home tile loop and core injection. Don't remove it.
-- **Progress chart x-axis** — `MiniChart` extends the x-axis 30 days past today, so the plotted line fills the left portion of the chart. This is inherited from the goal-card design.
-- **Food entries Firestore index** — first load after deploy may fail silently until the `timestamp desc` index is created in Firebase console. App handles this gracefully.
+- **Barbell plate breakdown** assumes a 45 lb bar default (per-exercise `barbellWeight`) and plates 45/25/10/5/2.5. Fractions from the .25 buttons are ignored in the plate list.
+- **`defaultWeight` is a seed, not a floor** — except in the %1RM path, which floors at 5.
+- **Dumbbell template `dumbbell:true` flag** — excludes from home list and core injection. Don't remove it.
+- **Core injection is not shown on the preview** (known limitation), including the Pallof pairing.
+- **Pre-workout extras → post-workout prompt** — `launchWorkout` seeds `midWorkoutAddedExIds` with extras not already in `templateExtras`.
+- **1RM UI** on Profile covers Bench, Squat, Lat Pull Down only. `getEffective1RM` also uses Epley for any exercise with history, so %1RM weights apply to all lbs non-assisted exercises.
+- **Goal progress for assisted exercises** — inverted pct: `goal.targetWeight / current`.
+- **Intensity modes switch overwrites steppers** — except Custom.
+- **`has-pin` padding** remains on the workout screen when the pinned button is hidden (extra blank space at the bottom).
+- Stored weights can now be quarter-pound values (e.g. 132.25) from the .25 buttons; `num()` displays up to 2 decimals.
 
 ---
 
 ## Known Issues
-1. **Global weight adjuster overwrites completed sets** — snapshot timing issue; needs fresh approach.
-2. **Barbell input won't clear to empty** — fix: store `barbellWeight` as string in draft, parse on save.
-3. **Inline 🎯 goal input dismisses iOS keyboard on each keystroke** — goal input is inside workout re-render tree; fix: extract to stable named component. Discuss before touching.
+1. **Global weight adjuster overwrites completed sets** — completed sets without a `perSetData` entry fall back to `ex.weight` at finish, so a later global change rewrites them. Fix idea: snapshot completed sets' weights into `perSetData` inside `adjustWeightGlobal`. Josh is not prioritizing it; the .25 buttons make it easier to hit.
+2. **Dead code** — unused `fb.*FoodEntry` helpers and `mainTmpls` in the home block.
+3. *Resolved by redesign:* barbell input not clearing to empty (draft stored as string; verify on device) and the inline goal input dismissing the iOS keyboard (goal is now a sheet; no nested components).
 
 ---
 
@@ -188,14 +230,14 @@ Fourth History tab ("Progress"), between Calendar and Food Log. Charts logged we
 ---
 
 ## Future Features
+- Best on the workout history line uses max for every exercise; make it min for assisted exercises (lower = better)
 - Progress tab: support assisted exercises (inverted: lower = progress) and Plank (secs)
-- Show random ab exercise on preset preview
-- Create new exercise mid-workout ("Create & Add" path in `MidWorkoutAddModal`)
+- Show the random core exercise (and Pallof pairing) on the preset preview
 - Goal achievement → prompt for new goal
 - Cardio exercise type (duration logging)
 - Plateau detection
 - Media Session API for rest timer controls
-- Food log: calorie tracking (field already exists in data model — just hidden in UI for now)
+- Food log: restore UI and/or calorie tracking (decide; see Food Log section)
 
 ---
 
