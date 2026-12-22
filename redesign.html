@@ -1241,6 +1241,16 @@ function App(){
         {customExs.length===0?<div className="cap">None yet</div>:customExs.map(ex=><Row key={ex._fid||ex.id} title={ex.name} sub={`${ex.category} · ${ex.unit==="reps"?"bodyweight":`${ex.defaultWeight} ${unitLbl(ex.unit)}`}`}/>)}
 
         <div className="mt48"><Row title="Exercise database" chev onClick={()=>setScreen("exercise_db")}/></div>
+                <button className="btn btn-sec mt24" onClick={()=>{
+          const exercises=allExercises.map(({id,name,category})=>({id,name,category}));
+          const json=JSON.stringify({exportedAt:new Date().toISOString(),exercises,workouts,liftGoals,oneRepMaxes,measurements});
+          const file=new File([json],"ironform-export.json",{type:"application/json"});
+          if(navigator.canShare&&navigator.canShare({files:[file]})){ navigator.share({files:[file]}).catch(()=>{}); return; }
+          const a=document.createElement("a");
+          a.href=URL.createObjectURL(file);
+          a.download=file.name;
+          a.click();
+        }}>Export data</button>
         <button className="btn btn-sec mt24" onClick={handleSignOut}>Sign out</button>
       </div>
       <TabBar active="profile" go={setScreen}/>
