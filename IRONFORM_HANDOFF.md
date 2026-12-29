@@ -1,19 +1,19 @@
-# IRONFORM — Handoff v18
+# IRONFORM — Handoff v19
 
 ## App Overview
-Single-file PWA. React (UMD/Babel, no build step), Firebase Auth + Firestore. Mobile-first (iOS home screen PWA). Deployed by replacing the hosted `.html` file.
+Single-file PWA. React (UMD/Babel, no build step), Firebase Auth + Firestore. Mobile-first (iOS home screen PWA). **Production file: `redesign.html`.**
 
-**Deployed version:** 2.11.1 (pre-redesign).
-**In testing:** full UI redesign, `redesign.html` — not yet deployed. No version string is set in the file; assign one at deploy.
+**Deployed version:** the redesign (deployed 2026-12-28). No version string is set in the file yet.
+**Legacy:** `index.html` is the pre-redesign 2.11.x UI. Do not make new changes there.
 **Firebase project:** `trainerdata-c5e64` — credentials hardcoded. Keep private.
 
-> The redesign is a rewrite of the UI layer and several flows. Sections below describe the **redesign** (current source of truth). Where it differs from 2.11.1, that is called out.
+> The redesign is the end product and the only target for development. References to 2.11.x below are history.
 
 ---
 
 ## Working Style
 - Targeted `str_replace` for narrow changes; confirm scope before non-trivial work
-- User deploys by replacing the hosted file; comfortable with short manual edits
+- User deploys `redesign.html`; comfortable with short manual edits
 - Edit deliveries: find/replace pairs with original-file line numbers, ordered bottom to top so numbers don't shift
 
 ---
@@ -43,6 +43,7 @@ All sheets/dialogs are driven by a single `modal` string: `dumbbell`, `addEx`, `
 | `activeWorkout` | `{ date, exercises, setRepsMap, intensityMode, templateLabel, templateId }` |
 | `completedSets` | `{ "${exId}_${setIdx}": true }` |
 | `perSetData` | `{ "${exId}_${setIdx}": { weight, reps } }` |
+| `selSet` | `{ id, i }` of the set selected for weight editing; `null` = next unfinished set. Reset on set toggle and launch |
 | `skippedExIds` | `Set<exId>` — reset on launch/cancel |
 | `deferredExIds` | "come back later" queue |
 | `midWorkoutAddedExIds` | Exercises added after launch (and preview extras not already in `templateExtras`); drives the "Keep these?" prompt |
@@ -69,10 +70,10 @@ All sheets/dialogs are driven by a single `modal` string: `dumbbell`, `addEx`, `
 - **`launchCustomWorkout`** — builds from `customExIds` with `previewSets/Reps` and current `intensityMode`
 - **`launchDumbbellWorkout(tmplId)`** — fixed 3×10, 60s rest, no core injection, no preset preview. Weights = `computeWeightForEx` (no mode) ÷ 3, rounded to nearest 5, floor 5 (inlined; `computeWeightForExDB` no longer exists). Stored `intensityMode:"grind"` (legacy label; not a key in `INTENSITY_MODES`).
 - **`flipOrder`** (preview) — reverses the order of all non-Legs/non-Core exercises; Legs and Core exercises stay pinned at the end in their current relative order. Applies to the current list including manual reordering; tapping again reverses back. Session-only (stored in `previewOrder`).
-- **`finishWorkoutWithState`** — builds record, stamps `skipped:true`, detects PRs and matched goals; guarded by `isFinishingRef`
+- **`finishWorkoutWithState`** — builds record, stamps `skipped:true`, detects PRs and matched goals; guarded by `isFinishingRef`. Saved `ex.weight` = heaviest completed set (lightest for assisted), via `topWeight`
 - **`toggleSet`** — mark/unmark; on exercise completion auto-advances via `findNext` (150ms), else starts rest timer; auto-finishes when all sets done
-- **`adjustWeightGlobal(exId, delta)`** — updates `ex.weight` and uncompleted sets' `perSetData` (see Known Issues)
-- **`addExToActiveWorkout`**, **`removeSet`**, **`swapExercise`** (migrates `completedSets`/`perSetData` key prefixes), **`deferCurrent`**, **`skipCurrent`**
+- **`adjustSetWeight(exId, setIdx, delta)`** — applies the delta to that set and carries it to later unfinished sets; on a completed set, changes only that set. Writes `perSetData` only
+- **`addExToActiveWorkout`**, **`addSet`** (new set inherits the last set's weight), **`removeSet`**, **`swapExercise`** (migrates `completedSets`/`perSetData` keys; drops weights on unfinished sets), **`deferCurrent`**, **`skipCurrent`**
 - **`addExToActiveWorkout` / `swapExercise`** compute weight with `activeWorkout.intensityMode`
 - **`calcPlates(perSide)`** — greedy plates [45, 25, 10, 5, 2.5]; float-safe
 - **`findNext(exs, cs, from, deferred, skipped)`** — next incomplete exercise, preferring non-deferred ahead of current, then wrapping
@@ -170,8 +171,8 @@ Dumbbell templates (`dumbbell:true` — excluded from home list and core injecti
 
 ## Workout Screen
 - Header: Previous / template label + "n of N" / Quit; workout progress bar fills left to right
-- Weight control row: `[−big] [−.25] value [+.25] [+big]`. Big step = `bigIncrement` per equipment. Weight value is an editable input (`WeightInput`).
-- Barbell: per-side weight and plate list under the weight
+- Weight control row: `[−big] [−.25] value [+.25] [+big]`, acting on the selected set (labelled "set N", underlined). Tap any set's weight to select it. Big step = `bigIncrement` per equipment. Weight value is an editable input (`WeightInput`).
+- Barbell: per-side weight and plate list for the selected set
 - History line under the exercise name: `Last time W × R · Best B · First F`. Last = first set of the most recent logged session; Best = max weight across all logged sessions (for assisted exercises this is still the max, i.e. the worst session — deliberately left as is); First = first set's weight of the earliest non-skipped session, shown only when there are 2+ non-skipped sessions. "First time" if no history. Computed in the workout-screen history loop (`last`, `pb`, `first`, `n`).
 - Sets are logged by tapping the circle/label (`set-l` button) on any row; tapping a completed set un-completes it. **The "Complete set" button was removed.** The bottom pinned button appears only when the current exercise has no sets left, as "Next exercise" (or "Finish workout" when nothing remains).
 - **More** sheet: Come back later, Skip exercise, Add set, Remove last set, Add exercise, Swap exercise, Change equipment, Set a goal, Add note, Finish workout
@@ -183,7 +184,7 @@ Stats (exercises, sets done, PRs, volume), "Keep these?" row to add mid-workout 
 ---
 
 ## Profile
-Training goal (strength / muscle growth / endurance / maintain), body measurements (belly, arms, last 8 shown), one-rep maxes (Bench, Squat, Lat Pull Down editable; others via Epley), custom exercises, Exercise database link, sign out.
+Training goal (strength / muscle growth / endurance / maintain), body measurements (belly, arms, last 8 shown), one-rep maxes (Bench, Squat, Lat Pull Down editable; others via Epley), custom exercises, Exercise database link, Export data (JSON: exercises, workouts, goals, 1RMs, measurements), sign out.
 
 ## History
 Tabs: Log, Calendar, Progress. (Food Log tab removed.) Log supports edit and delete of past workouts and logging a past workout.
@@ -214,13 +215,13 @@ The 2.11.x Food Log (home button, `food_log` screen, History tab) is not in the 
 - **Intensity modes switch overwrites steppers** — except Custom.
 - **`has-pin` padding** remains on the workout screen when the pinned button is hidden (extra blank space at the bottom).
 - Stored weights can now be quarter-pound values (e.g. 132.25) from the .25 buttons; `num()` displays up to 2 decimals.
+- **Ramped sets** — "Last time" shows the first set's weight and reps; PRs, goals and next-session progression use the saved top-set weight. Editing a past workout applies the same top-set rule.
 
 ---
 
 ## Known Issues
-1. **Global weight adjuster overwrites completed sets** — completed sets without a `perSetData` entry fall back to `ex.weight` at finish, so a later global change rewrites them. Fix idea: snapshot completed sets' weights into `perSetData` inside `adjustWeightGlobal`. Josh is not prioritizing it; the .25 buttons make it easier to hit.
-2. **Dead code** — unused `fb.*FoodEntry` helpers and `mainTmpls` in the home block.
-3. *Resolved by redesign:* barbell input not clearing to empty (draft stored as string; verify on device) and the inline goal input dismissing the iOS keyboard (goal is now a sheet; no nested components).
+1. **Dead code** — unused `fb.*FoodEntry` helpers and `mainTmpls` in the home block.
+2. *Resolved by redesign:* completed sets being overwritten by the old global weight adjuster; barbell input not clearing to empty (draft stored as string; verify on device) and the inline goal input dismissing the iOS keyboard (goal is now a sheet; no nested components).
 
 ---
 
