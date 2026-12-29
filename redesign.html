@@ -93,6 +93,7 @@ select.in{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .dot.cur{border-color:var(--ink)}
 .dot.done{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .wval{width:100%;text-align:center;background:none;border:0;outline:none;font-size:31px;line-height:40px;font-weight:500;padding:0}
+.wsel{height:56px;padding:0 8px}.wsel.on{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 
 .scrim{position:fixed;inset:0;background:rgba(43,29,18,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .scrim.mid{align-items:center;padding:24px}
@@ -234,7 +235,7 @@ const CORE_EX_IDS=["cable_ab_twist","decline_reverse_crunch","crunch_machine","c
 
 const roundForEquip=(w,eq)=>((eq==="machine"||eq==="dumbbell")&&(w%5)===2.5)?w+2.5:w;
 const getBigInc=(ex)=>({barbell:2.5,dumbbell:5,cable:2.5,assisted:2.5}[ex.equipmentType]||ex.increment||5);
-const calcPlates=(perSide)=>{
+const topWeight=(ws,assisted)=>assisted?Math.min(...ws):Math.max(...ws);const calcPlates=(perSide)=>{
   let rem=Math.round(perSide*10)/10; const used=[];
   for(const p of [45,25,10,5,2.5]) while(rem>=p-0.01){ used.push(p); rem=Math.round((rem-p)*10)/10; }
   return used;
@@ -452,8 +453,8 @@ function App(){
   const [activeWorkout,setActiveWorkout]=useState(null);
   const [currentExIdx,setCurrentExIdx]=useState(0);
   const [completedSets,setCompletedSets]=useState({});
-  const [perSetData,setPerSetData]=useState({});
-  const [noteFor,setNoteFor]=useState({});
+    const [perSetData,setPerSetData]=useState({});
+  const [selSet,setSelSet]=useState(null);  const [noteFor,setNoteFor]=useState({});
   const [summaryData,setSummaryData]=useState(null);
   const [midWorkoutAddedExIds,setMidWorkoutAddedExIds]=useState([]);
   const [deferredExIds,setDeferredExIds]=useState([]);
@@ -548,7 +549,7 @@ function App(){
   const makeWorkoutEx=(exId,def,sets,reps,weight)=>({id:exId,name:def.name,category:def.category,weight,unit:def.unit,sets,reps,increment:def.increment,bigIncrement:getBigInc(def),equipmentType:def.equipmentType||"machine",barbellWeight:def.barbellWeight||null});
   const buildExerciseList=(ids,sets,reps,iMode)=>ids.map(id=>{ const def=exById(id); return def?makeWorkoutEx(id,def,sets,reps,computeWeightForEx(id,def,iMode)):null; }).filter(Boolean);
 
-  const resetWorkoutState=()=>{ setCurrentExIdx(0); setCompletedSets({}); setPerSetData({}); setNoteFor({}); setSummaryData(null); setDeferredExIds([]); setSkippedExIds(new Set()); setModal(null); };
+    const resetWorkoutState=()=>{ setCurrentExIdx(0); setCompletedSets({}); setPerSetData({}); setSelSet(null); setNoteFor({}); setSummaryData(null); setDeferredExIds([]); setSkippedExIds(new Set()); setModal(null); };
   const startWorkout=(exercises,sets,reps,meta,added)=>{
     isFinishingRef.current=false;
     const setRepsMap={}; exercises.forEach(ex=>{ setRepsMap[ex.id]=Array(sets).fill(reps); });
@@ -586,8 +587,8 @@ function App(){
     const exercisesWithSetData=activeWorkout.exercises.map(ex=>{
       const sra=activeWorkout.setRepsMap?.[ex.id]||Array(ex.sets).fill(ex.reps);
       const setData=Array.from({length:ex.sets},(_,i)=>{ const k=`${ex.id}_${i}`; return {weight:perSetData[k]?.weight??ex.weight,reps:perSetData[k]?.reps??sra[i]}; });
-      return {...ex,setData,note:noteFor[ex.id]||"",skipped:skippedExIds.has(ex.id)};
-    });
+            const doneW=setData.filter((_,i)=>cs[`${ex.id}_${i}`]).map(s=>s.weight);
+      return {...ex,weight:doneW.length?topWeight(doneW,ex.equipmentType==="assisted"):ex.weight,setData,note:noteFor[ex.id]||"",skipped:skippedExIds.has(ex.id)};    });
     const w={...activeWorkout,exercises:exercisesWithSetData,completed:true};
     await addWorkoutRecord(w);
     setSummaryData({
@@ -604,8 +605,8 @@ function App(){
 
   const setDone=(ex,cs)=>Array.from({length:ex.sets},(_,i)=>!!cs[`${ex.id}_${i}`]);
   const toggleSet=(exId,i)=>{
-    const key=`${exId}_${i}`, was=!!completedSets[key], ns={...completedSets,[key]:!was};
-    setCompletedSets(ns);
+        const key=`${exId}_${i}`, was=!!completedSets[key], ns={...completedSets,[key]:!was};
+    setCompletedSets(ns); setSelSet(null);
     if(was) return;
     const exs=activeWorkout.exercises;
     if(exs.every(e=>setDone(e,ns).every(Boolean))){ stopRest(); setTimeout(()=>finishWorkoutWithState(ns),100); return; }
@@ -617,17 +618,19 @@ function App(){
       if(ni>=0) setTimeout(()=>setCurrentExIdx(ni),150);
     } else startRestTimer();
   };
-  const adjustWeightGlobal=(exId,delta)=>{
+    const adjustSetWeight=(exId,si,delta)=>{
     const ex=activeWorkout?.exercises.find(e=>e.id===exId); if(!ex) return;
-    setActiveWorkout(p=>({...p,exercises:p.exercises.map(e=>e.id===exId?{...e,weight:Math.max(0,+(e.weight+delta).toFixed(2))}:e)}));
-    setPerSetData(p=>{ const n={...p}; for(let i=0;i<ex.sets;i++){ const k=`${exId}_${i}`; if(!completedSets[k]) n[k]={...p[k],weight:Math.max(0,+((p[k]?.weight??ex.weight)+delta).toFixed(2))}; } return n; });
+    setPerSetData(p=>{ const n={...p}, end=completedSets[`${exId}_${si}`]?si+1:ex.sets; for(let i=si;i<end;i++){ const k=`${exId}_${i}`; if(i===si||!completedSets[k]) n[k]={...p[k],weight:Math.max(0,+((p[k]?.weight??ex.weight)+delta).toFixed(2))}; } return n; });
   };
   const adjustSetReps=(exId,si,delta)=>{ const k=`${exId}_${si}`; setPerSetData(p=>{ const cur=p[k]?.reps??(activeWorkout.setRepsMap?.[exId]?.[si]??activeWorkout.exercises.find(e=>e.id===exId)?.reps??10); return {...p,[k]:{...p[k],reps:Math.max(1,cur+delta)}}; }); };
-  const addSet=(exId)=>setActiveWorkout(p=>{
+    const addSet=(exId)=>{
+    const cx=activeWorkout.exercises.find(e=>e.id===exId), w=perSetData[`${exId}_${cx.sets-1}`]?.weight??cx.weight;
+    setPerSetData(p=>({...p,[`${exId}_${cx.sets}`]:{weight:w}}));
+    setActiveWorkout(p=>{
     const ex=p.exercises.find(e=>e.id===exId), last=p.setRepsMap?.[exId]?.[ex.sets-1]||ex.reps||10;
     return {...p,exercises:p.exercises.map(e=>e.id===exId?{...e,sets:e.sets+1}:e),setRepsMap:{...p.setRepsMap,[exId]:[...(p.setRepsMap[exId]||[]),last]}};
-  });
-  const removeSet=(exId,si)=>{
+    });
+  };  const removeSet=(exId,si)=>{
     setActiveWorkout(p=>({...p,exercises:p.exercises.map(e=>e.id===exId?{...e,sets:e.sets-1}:e),setRepsMap:{...p.setRepsMap,[exId]:(p.setRepsMap[exId]||[]).filter((_,i)=>i!==si)}}));
     const shift=(p)=>{ const n={}; Object.entries(p).forEach(([k,v])=>{ const [eid,s]=k.split("_"), idx=Number(s); if(eid!==exId||idx<si) n[k]=v; else if(idx>si) n[`${eid}_${idx-1}`]=v; }); return n; };
     setCompletedSets(shift); setPerSetData(shift);
@@ -637,8 +640,8 @@ function App(){
     const newExObj=makeWorkoutEx(newExId,newDef,oldEx.sets,oldEx.reps,computeWeightForEx(newExId,newDef,activeWorkout.intensityMode));
     setActiveWorkout(p=>({...p,exercises:p.exercises.map(e=>e.id===oldExId?newExObj:e),setRepsMap:{...p.setRepsMap,[newExId]:p.setRepsMap[oldExId]||Array(oldEx.sets).fill(oldEx.reps)}}));
     const move=(p)=>{ const n={...p}; for(let i=0;i<oldEx.sets;i++){ if(n[`${oldExId}_${i}`]!==undefined) n[`${newExId}_${i}`]=n[`${oldExId}_${i}`]; delete n[`${oldExId}_${i}`]; } return n; };
-    setCompletedSets(move); setPerSetData(move);
-    setModal(null); showToast(newDef.name+" swapped in");
+        setCompletedSets(move);
+    setPerSetData(p=>{ const n=move(p); for(let i=0;i<oldEx.sets;i++){ const k=`${newExId}_${i}`; if(n[k]&&!completedSets[`${oldExId}_${i}`]) n[k]={reps:n[k].reps}; } return n; });    setModal(null); showToast(newDef.name+" swapped in");
   };
   const applyEquipChange=(exId)=>{
     setActiveWorkout(p=>({...p,exercises:p.exercises.map(e=>{ if(e.id!==exId) return e; const eq=newEx.equipmentType||e.equipmentType; return {...e,equipmentType:eq,barbellWeight:newEx.barbellWeight!=null?Number(newEx.barbellWeight):e.barbellWeight,bigIncrement:getBigInc({...e,equipmentType:eq})}; })}));
@@ -691,8 +694,7 @@ function App(){
     const build=(r)=>{
       const def=exById(r.exId), sd=toSets(r); if(!sd.length) return null;
       const base=r.orig||{id:r.exId,category:def?.category||"Other",unit:def?.unit||"lbs",increment:def?.increment||5};
-      return {...base,name:r.name||def?.name||r.exId,weight:sd[0].weight,reps:sd[0].reps,sets:sd.length,setData:sd};
-    };
+            return {...base,name:r.name||def?.name||r.exId,weight:topWeight(sd.map(s=>s.weight),base.equipmentType==="assisted"),reps:sd[0].reps,sets:sd.length,setData:sd};    };
     const exercises=editor.rows.filter(r=>r.exId).map(build).filter(Boolean);
     if(!exercises.length) return;
     if(editor.mode==="edit"){ await updateWorkoutRecord({...editor.w,exercises}); showToast("Workout updated"); }
@@ -997,14 +999,16 @@ function App(){
     const exs=activeWorkout.exercises, ex=exs[currentExIdx];
     const done=setDone(ex,completedSets), nextSet=done.findIndex(d=>!d);
     const setRepsArr=activeWorkout.setRepsMap?.[ex.id]||Array(ex.sets).fill(ex.reps);
-    const bigInc=ex.bigIncrement||getBigInc(ex);
+        const bigInc=ex.bigIncrement||getBigInc(ex);
+    const sel=selSet?.id===ex.id&&selSet.i<ex.sets?selSet.i:(nextSet>=0?nextSet:ex.sets-1);
+    const selW=perSetData[`${ex.id}_${sel}`]?.weight??ex.weight;
     const isBarbell=ex.equipmentType==="barbell", barbellW=ex.barbellWeight||45;
     const progress=totalSets>0?totalDone/totalSets:0;
     const nextIdx=findNext(exs,completedSets,currentExIdx,deferredExIds,skippedExIds);
     let last=null, pb=0, first=null, n=0;
     workouts.forEach(w=>{ const e=w.exercises?.find(x=>x.id===ex.id); if(!e) return; last=e; if(!e.skipped){ n++; if(!first) first=e; } const m=e.setData?.length>0?Math.max(...e.setData.map(s=>s.weight||0)):e.weight||0; if(m>pb) pb=m; });
     const lastTxt=last?`Last time ${num(last.setData?.[0]?.weight??last.weight)} × ${last.setData?.[0]?.reps??last.reps}${pb>0?` · Best ${num(pb)}`:""}${n>1?` · First ${num(first.setData?.[0]?.weight??first.weight)}`:""}`:"First time";
-    const perSide=isBarbell&&ex.weight>barbellW?(ex.weight-barbellW)/2:null;
+        const perSide=isBarbell&&selW>barbellW?(selW-barbellW)/2:null;
     const wText=(i)=>{ const k=`${ex.id}_${i}`, w=perSetData[k]?.weight??ex.weight; return ex.unit==="secs"?"":ex.unit==="reps"?"BW":`${num(w)} ${unitLbl(ex.unit)}`; };
     const repsOf=(i)=>perSetData[`${ex.id}_${i}`]?.reps??setRepsArr[i];
         const mainLabel=nextIdx>=0?"Next exercise":"Finish workout";
@@ -1029,7 +1033,14 @@ function App(){
             <button className="sq wide" style={{gap:8}} onClick={()=>setModal("more")}><Icon n="dots"/>More</button>
           </div>
           <div className="between mt32" style={{gap:4}}>
-            <button className="sq big" aria-label="Decrease weight" onClick={()=>adjustWeightGlobal(ex.id,-bigInc)}><Icon n="mi"/></button>
+                        <button className="sq big" aria-label="Decrease weight" onClick={()=>adjustSetWeight(ex.id,sel,-bigInc)}><Icon n="mi"/></button>
+            <button className="sq" style={{width:44,height:56,fontSize:13}} aria-label="Decrease weight by 0.25" onClick={()=>adjustSetWeight(ex.id,sel,-0.25)}>−.25</button>
+            <div className="center-t" style={{height:56,flex:1}}>
+              <WeightInput key={`${ex.id}_${sel}_${selW}`} value={selW} onCommit={v=>adjustSetWeight(ex.id,sel,v-selW)}/>
+              <div className="cap">{ex.unit==="reps"?"bw":unitLbl(ex.unit)} · set {sel+1}</div>
+            </div>
+            <button className="sq" style={{width:44,height:56,fontSize:13}} aria-label="Increase weight by 0.25" onClick={()=>adjustSetWeight(ex.id,sel,0.25)}>+.25</button>
+            <button className="sq big" aria-label="Increase weight" onClick={()=>adjustSetWeight(ex.id,sel,bigInc)}><Icon n="pl"/></button>
             <button className="sq" style={{width:44,height:56,fontSize:13}} aria-label="Decrease weight by 0.25" onClick={()=>adjustWeightGlobal(ex.id,-0.25)}>−.25</button>
             <div className="center-t" style={{height:56,flex:1}}>
               <WeightInput key={`${ex.id}_${ex.weight}`} value={ex.weight} onCommit={v=>adjustWeightGlobal(ex.id,v-ex.weight)}/>
@@ -1038,7 +1049,7 @@ function App(){
             <button className="sq" style={{width:44,height:56,fontSize:13}} aria-label="Increase weight by 0.25" onClick={()=>adjustWeightGlobal(ex.id,0.25)}>+.25</button>
             <button className="sq big" aria-label="Increase weight" onClick={()=>adjustWeightGlobal(ex.id,bigInc)}><Icon n="pl"/></button>
           </div>
-          {perSide!==null&&<div className="cap center-t mt8">{num(perSide)} per side · {calcPlates(perSide).join(", ")}</div>}
+                    {perSide!==null&&<div className="cap center-t mt8">Set {sel+1}: {num(perSide)} per side · {calcPlates(perSide).join(", ")}</div>}
           <div className="mt32">
             {done.map((d,i)=>{
               const cur=i===nextSet;
@@ -1050,12 +1061,12 @@ function App(){
                   </button>
                   {cur?(
                     <div className="flex gap8" style={{alignItems:"center"}}>
-                      <span>{wText(i)}{wText(i)?" ×":""}</span>
-                      <button className="sq" style={{background:"var(--surface-press)"}} aria-label="Fewer reps" onClick={()=>adjustSetReps(ex.id,i,-1)}><Icon n="mi" s={20}/></button>
+                                            {wText(i)&&<button className={`wsel${i===sel?" on":""}`} onClick={()=>setSelSet({id:ex.id,i})}>{wText(i)}</button>}
+                      {wText(i)&&<span>×</span>}                      <button className="sq" style={{background:"var(--surface-press)"}} aria-label="Fewer reps" onClick={()=>adjustSetReps(ex.id,i,-1)}><Icon n="mi" s={20}/></button>
                       <span style={{minWidth:24,textAlign:"center"}}>{repsOf(i)}{ex.unit==="secs"?" s":""}</span>
                       <button className="sq" style={{background:"var(--surface-press)"}} aria-label="More reps" onClick={()=>adjustSetReps(ex.id,i,1)}><Icon n="pl" s={20}/></button>
                     </div>
-                  ):<span>{ex.unit==="secs"?`${repsOf(i)} s`:`${wText(i)} × ${repsOf(i)}`}</span>}
+                                    ):<button className={`wsel${i===sel?" on":""}`} onClick={()=>setSelSet({id:ex.id,i})}>{ex.unit==="secs"?`${repsOf(i)} s`:`${wText(i)} × ${repsOf(i)}`}</button>}
                 </div>
               );
             })}
