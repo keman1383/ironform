@@ -1041,13 +1041,7 @@ function App(){
             </div>
             <button className="sq" style={{width:44,height:56,fontSize:13}} aria-label="Increase weight by 0.25" onClick={()=>adjustSetWeight(ex.id,sel,0.25)}>+.25</button>
             <button className="sq big" aria-label="Increase weight" onClick={()=>adjustSetWeight(ex.id,sel,bigInc)}><Icon n="pl"/></button>
-            <button className="sq" style={{width:44,height:56,fontSize:13}} aria-label="Decrease weight by 0.25" onClick={()=>adjustWeightGlobal(ex.id,-0.25)}>−.25</button>
-            <div className="center-t" style={{height:56,flex:1}}>
-              <WeightInput key={`${ex.id}_${ex.weight}`} value={ex.weight} onCommit={v=>adjustWeightGlobal(ex.id,v-ex.weight)}/>
-              <div className="cap">{ex.unit==="reps"?"bw":unitLbl(ex.unit)}</div>
-            </div>
-            <button className="sq" style={{width:44,height:56,fontSize:13}} aria-label="Increase weight by 0.25" onClick={()=>adjustWeightGlobal(ex.id,0.25)}>+.25</button>
-            <button className="sq big" aria-label="Increase weight" onClick={()=>adjustWeightGlobal(ex.id,bigInc)}><Icon n="pl"/></button>
+            
           </div>
                     {perSide!==null&&<div className="cap center-t mt8">Set {sel+1}: {num(perSide)} per side · {calcPlates(perSide).join(", ")}</div>}
           <div className="mt32">
