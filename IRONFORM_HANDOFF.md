@@ -15,6 +15,10 @@ Single-file PWA. React (UMD/Babel, no build step), Firebase Auth + Firestore. Mo
 - Targeted `str_replace` for narrow changes; confirm scope before non-trivial work
 - User deploys `redesign.html`; comfortable with short manual edits
 - Edit deliveries: find/replace pairs with original-file line numbers, ordered bottom to top so numbers don't shift
+- Find and replace blocks contain whole lines only, covering exactly the stated line range (copy/paste by line)
+- Before sending, apply edits by line number to a scratch copy and confirm it parses; print only pass or fail, plus a short error on fail
+- Don't send the full source file (context window)
+- Post-commit checks only when Josh asks
 
 ---
 
