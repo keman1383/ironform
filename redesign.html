@@ -566,8 +566,7 @@ function App(){
   const makeWorkoutEx=(exId,def,sets,reps,weight)=>({id:exId,name:def.name,category:def.category,weight,unit:def.unit,sets,reps,increment:def.increment,bigIncrement:getBigInc(def),equipmentType:def.equipmentType||"machine",barbellWeight:def.barbellWeight||null});
   const buildExerciseList=(ids,sets,reps,iMode)=>ids.map(id=>{ const def=exById(id); return def?makeWorkoutEx(id,def,sets,reps,computeWeightForEx(id,def,iMode)):null; }).filter(Boolean);
 
- setSkippedExIds(new Set()); setBonusExIds([]); setModal(null); };
-  const startWorkout=(exercises,sets,reps,meta,added)=>{
+   const resetWorkoutState=()=>{ setCurrentExIdx(0); setCompletedSets({}); setPerSetData({}); setSelSet(null); setNoteFor({}); setSummaryData(null); setDeferredExIds([]); setSkippedExIds(new Set()); setBonusExIds([]); setModal(null); };  const startWorkout=(exercises,sets,reps,meta,added)=>{
     isFinishingRef.current=false;
     const setRepsMap={}; exercises.forEach(ex=>{ setRepsMap[ex.id]=Array(sets).fill(reps); });
     setActiveWorkout({date:new Date().toISOString(),exercises,completed:false,setRepsMap,...meta});
@@ -702,7 +701,8 @@ function App(){
     const ni=findNext(activeWorkout.exercises,completedSets,currentExIdx,deferredExIds,ns);
         setModal(null); setSkippedExIds(ns);
     if(wrapUp(completedSets,ns)) return;
-    if(ni>=0)  };
+        if(ni>=0) setCurrentExIdx(ni); else showToast("Last exercise. Use Finish workout.");
+  };
 
   const saveNewExercise=async(addTo)=>{
     if(!newEx.name.trim()) return;
