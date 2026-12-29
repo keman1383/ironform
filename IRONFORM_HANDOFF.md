@@ -145,7 +145,7 @@ Reused existing dumbbell exercises: `lateral_raise`, `oh_db_press`, `hammer_curl
 
 ## Workout Templates
 Regular templates (home screen; get core injection):
-- `push` — Push Day: `bench`, `incline_db_press`, `cable_fly`, `lateral_raise`, `oh_db_press`, `tricep_rope`, `assisted_dip`, `trap_bar_deadlift`, `calf_raise`
+- `push` — Push Day: `bench`, `incline_db_press`, `machine_fly`, `lateral_raise`, `oh_db_press`, `tricep_rope`, `assisted_dip`, `trap_bar_deadlift`, `calf_raise`
 - `pull` — Pull Day: `lat_pulldown`, `seated_cable_row`, `single_arm_row`, `preacher_curl`, `one_arm_curl`, `hammer_curl`, `leg_curl`, `leg_extension`
 - `legs` — Leg Day: `squat`, `rdl`, `leg_press`, `calf_raise`, `glute_drive`, `hip_adduction`, `leg_curl`
 
@@ -183,6 +183,7 @@ Dumbbell templates (`dumbbell:true` — excluded from home list and core injecti
 ## Workout Screen
 - Header: Previous / template label + "n of N" / Quit; workout progress bar fills left to right
 - Weight control row: `[−big] [−.25] value [+.25] [+big]`, acting on the selected set (labelled "set N", underlined). Tap any set's weight to select it. Big step = `bigIncrement` per equipment. Weight value is an editable input (`WeightInput`).
+- Exercise name: Clickable URL to YouTube with exercise name in search with "proper form" appended
 - Barbell: per-side weight and plate list for the selected set
 - History line under the exercise name: `Last time W × R · Best B · First F`. Last = first set of the most recent logged session; Best = max weight across all logged sessions (for assisted exercises this is still the max, i.e. the worst session — deliberately left as is); First = first set's weight of the earliest non-skipped session, shown only when there are 2+ non-skipped sessions. "First time" if no history. Computed in the workout-screen history loop (`last`, `pb`, `first`, `n`).
 - Sets are logged by tapping the circle/label (`set-l` button) on any row; tapping a completed set un-completes it. **The "Complete set" button was removed.** The bottom pinned button appears only when the current exercise has no sets left, as "Next exercise" (or "Finish workout" when nothing remains).
