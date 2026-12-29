@@ -1076,7 +1076,7 @@ function App(){
           <div className="between mt32" style={{alignItems:"center"}}>
             <div className="grow">
               <div className="cap">{cap(ex.equipmentType||"machine")}{isBarbell?` · ${barbellW} lb bar`:""}</div>
-              <div className="h mt8">{ex.name}</div>
+                            <div className="h mt8"><a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name+" proper form")}`} target="_blank" rel="noopener noreferrer" style={{color:"inherit",textDecorationThickness:1,textUnderlineOffset:4}}>{ex.name}</a></div>
               <div className="cap mt8">{lastTxt}</div>
             </div>
             <button className="sq wide" style={{gap:8}} onClick={()=>setModal("more")}><Icon n="dots"/>More</button>
