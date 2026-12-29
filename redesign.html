@@ -581,7 +581,7 @@ function App(){
   const launchCustomWorkout=()=>startWorkout(buildExerciseList(customExIds,previewSets,previewReps,intensityMode),previewSets,previewReps,{templateLabel:"Custom",templateId:"custom",intensityMode},[]);
   const launchDumbbellWorkout=(tmplId)=>{
     const tmpl=WORKOUT_TEMPLATES.find(t=>t.id===tmplId), sets=3, reps=10;
-    const exercises=tmpl.exercises.map(id=>{ const def=exById(id); if(!def) return null; const w=Math.max(Math.round(computeWeightForEx(id,def)/3/5)*5,5); return {...makeWorkoutEx(id,def,sets,reps,w),equipmentType:def.equipmentType||"dumbbell",barbellWeight:null}; }).filter(Boolean);
+    const exercises=tmpl.exercises.map(id=>{ const def=exById(id); if(!def) return null; const w=Math.max(Math.round(computeWeightForEx(id,def)/5)*5,5); return {...makeWorkoutEx(id,def,sets,reps,w),equipmentType:def.equipmentType||"dumbbell",barbellWeight:null}; }).filter(Boolean);
     setRestTimerDuration(60);
     startWorkout(exercises,sets,reps,{templateLabel:tmpl.label,templateId:tmpl.id,intensityMode:"grind"},[]);
   };
