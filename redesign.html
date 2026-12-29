@@ -207,8 +207,20 @@ const BUILTIN_EXERCISES=[
   {id:"db_pullover",      name:"DB Pullover",                      category:"Back",      unit:"lbs", defaultWeight:35,     increment:5,   equipmentType:"dumbbell"},
   {id:"db_bent_row",      name:"DB Bent-Over Row",                 category:"Back",      unit:"lbs", defaultWeight:30,     increment:5,   equipmentType:"dumbbell"},
   {id:"db_single_arm_row",name:"DB Single Arm Row",                category:"Back",      unit:"lbs", defaultWeight:15,     increment:5,   equipmentType:"dumbbell"},
-  {id:"db_concentration", name:"DB Concentration Curl",            category:"Arms",      unit:"lbs", defaultWeight:10,     increment:5,   equipmentType:"dumbbell"},
-];
+    {id:"db_concentration", name:"DB Concentration Curl",            category:"Arms",      unit:"lbs", defaultWeight:10,     increment:5,   equipmentType:"dumbbell"},
+  {id:"push_up",name:"Push-Up",category:"Chest",unit:"reps",defaultWeight:0,increment:1,equipmentType:"bodyweight"},
+  {id:"arnold_press",name:"Arnold Press",category:"Shoulders",unit:"lbs",defaultWeight:10,increment:5,equipmentType:"dumbbell"},
+  {id:"front_raise",name:"Dumbbell Front Raise",category:"Shoulders",unit:"lbs",defaultWeight:10,increment:5,equipmentType:"dumbbell"},
+  {id:"skull_crusher",name:"Skull Crusher",category:"Arms",unit:"lbs",defaultWeight:45,increment:2.5,equipmentType:"barbell",barbellWeight:25},
+  {id:"oh_tricep_ext",name:"Overhead Tricep Extension",category:"Arms",unit:"lbs",defaultWeight:20,increment:5,equipmentType:"cable"},
+  {id:"straight_arm_pulldown",name:"Straight-Arm Pulldown",category:"Back",unit:"lbs",defaultWeight:30,increment:5,equipmentType:"cable"},
+  {id:"reverse_fly",name:"DB Reverse Fly",category:"Back",unit:"lbs",defaultWeight:10,increment:5,equipmentType:"dumbbell"},
+  {id:"incline_db_curl",name:"Incline Dumbbell Curl",category:"Arms",unit:"lbs",defaultWeight:15,increment:5,equipmentType:"dumbbell"},
+  {id:"ez_bar_curl",name:"EZ Bar Curl",category:"Arms",unit:"lbs",defaultWeight:45,increment:2.5,equipmentType:"barbell",barbellWeight:25},
+  {id:"lunges",name:"Lunges",category:"Legs",unit:"lbs",defaultWeight:20,increment:5,equipmentType:"dumbbell"},
+  {id:"goblet_squat",name:"Goblet Squat",category:"Legs",unit:"lbs",defaultWeight:30,increment:5,equipmentType:"dumbbell"},
+  {id:"bulgarian_split_squat",name:"Bulgarian Split Squat",category:"Legs",unit:"lbs",defaultWeight:15,increment:5,equipmentType:"dumbbell"},
+  {id:"hip_thrust",name:"Hip Thrust",category:"Legs",unit:"lbs",defaultWeight:95,increment:2.5,equipmentType:"barbell",barbellWeight:45},];
 
 const CATEGORIES=["Chest","Back","Legs","Shoulders","Arms","Core","Cardio","Other"];
 const EQUIPMENT=[["barbell","Barbell"],["dumbbell","Dumbbell"],["cable","Cable"],["assisted","Assisted"],["machine","Machine"],["bodyweight","Bodyweight"]];
@@ -232,7 +244,11 @@ const INTENSITY_MODES={
   {id:"db_pull",label:"Dumbbell Pull",exercises:["db_pullover","db_bent_row","db_single_arm_row","db_concentration","hammer_curl"],dumbbell:true},
 ];
 const CORE_EX_IDS=["cable_ab_twist","decline_reverse_crunch","crunch_machine","cable_crunch","plank","decline_situp"];
-
+const BONUS_POOLS={
+  push:["decline_press","press_machine","db_fly","tricep_pushdown","one_arm_tricep","db_chest_press","db_incline_press","db_tricep_kick","push_up","arnold_press","front_raise","skull_crusher","oh_tricep_ext"],
+  pull:["row","high_row","pull_up_assisted","cable_curl","db_bicep_curl","db_bent_row","db_single_arm_row","db_pullover","db_concentration","shrugs","straight_arm_pulldown","reverse_fly","incline_db_curl","ez_bar_curl"],
+  legs:["lunges","goblet_squat","bulgarian_split_squat","hip_thrust","squat","rdl"],
+};
 const roundForEquip=(w,eq)=>((eq==="machine"||eq==="dumbbell")&&(w%5)===2.5)?w+2.5:w;
 const getBigInc=(ex)=>({barbell:2.5,dumbbell:5,cable:2.5,assisted:2.5}[ex.equipmentType]||ex.increment||5);
 const topWeight=(ws,assisted)=>assisted?Math.min(...ws):Math.max(...ws);const calcPlates=(perSide)=>{
@@ -458,7 +474,8 @@ function App(){
   const [summaryData,setSummaryData]=useState(null);
   const [midWorkoutAddedExIds,setMidWorkoutAddedExIds]=useState([]);
   const [deferredExIds,setDeferredExIds]=useState([]);
-  const [skippedExIds,setSkippedExIds]=useState(new Set());
+    const [skippedExIds,setSkippedExIds]=useState(new Set());
+  const [bonusExIds,setBonusExIds]=useState([]);
   const isFinishingRef=useRef(false);
   const [restTimer,setRestTimer]=useState(null);
   const [restTimerDuration,setRestTimerDuration]=useState(45);
@@ -549,7 +566,7 @@ function App(){
   const makeWorkoutEx=(exId,def,sets,reps,weight)=>({id:exId,name:def.name,category:def.category,weight,unit:def.unit,sets,reps,increment:def.increment,bigIncrement:getBigInc(def),equipmentType:def.equipmentType||"machine",barbellWeight:def.barbellWeight||null});
   const buildExerciseList=(ids,sets,reps,iMode)=>ids.map(id=>{ const def=exById(id); return def?makeWorkoutEx(id,def,sets,reps,computeWeightForEx(id,def,iMode)):null; }).filter(Boolean);
 
-    const resetWorkoutState=()=>{ setCurrentExIdx(0); setCompletedSets({}); setPerSetData({}); setSelSet(null); setNoteFor({}); setSummaryData(null); setDeferredExIds([]); setSkippedExIds(new Set()); setModal(null); };
+ setSkippedExIds(new Set()); setBonusExIds([]); setModal(null); };
   const startWorkout=(exercises,sets,reps,meta,added)=>{
     isFinishingRef.current=false;
     const setRepsMap={}; exercises.forEach(ex=>{ setRepsMap[ex.id]=Array(sets).fill(reps); });
@@ -584,7 +601,7 @@ function App(){
   const finishWorkoutWithState=async(csState)=>{
     if(isFinishingRef.current) return; isFinishingRef.current=true;
     const cs=csState||completedSets;
-    const exercisesWithSetData=activeWorkout.exercises.map(ex=>{
+    const exercisesWithSetData=activeWorkout.exercises.filter(ex=>!bonusExIds.includes(ex.id)||setDone(ex,cs).some(Boolean)).map(ex=>{
       const sra=activeWorkout.setRepsMap?.[ex.id]||Array(ex.sets).fill(ex.reps);
       const setData=Array.from({length:ex.sets},(_,i)=>{ const k=`${ex.id}_${i}`; return {weight:perSetData[k]?.weight??ex.weight,reps:perSetData[k]?.reps??sra[i]}; });
             const doneW=setData.filter((_,i)=>cs[`${ex.id}_${i}`]).map(s=>s.weight);
@@ -603,14 +620,39 @@ function App(){
   };
   const confirmCancelWorkout=()=>{ isFinishingRef.current=false; stopRest(); setActiveWorkout(null); setActiveTmpl(null); setExtraExIds([]); setRemovedExIds([]); setPreviewOrder(null); setMidWorkoutAddedExIds([]); setDeferredExIds([]); setSkippedExIds(new Set()); setModal(null); setScreen("home"); };
 
-  const setDone=(ex,cs)=>Array.from({length:ex.sets},(_,i)=>!!cs[`${ex.id}_${i}`]);
+    const setDone=(ex,cs)=>Array.from({length:ex.sets},(_,i)=>!!cs[`${ex.id}_${i}`]);
+  const bonusCandidates=()=>{
+    const id=activeWorkout.templateId, inW=new Set(activeWorkout.exercises.map(e=>e.id));
+    if(id==="custom"){
+      const cats=new Set(activeWorkout.exercises.map(e=>e.category));
+      cats.delete("Core");
+      return allExercises.filter(e=>cats.has(e.category)&&!inW.has(e.id));
+    }
+    const pool=(BONUS_POOLS[id.replace("db_","")]||[]).map(exById).filter(e=>e&&!inW.has(e.id));
+    return id.startsWith("db_")?pool.filter(e=>e.equipmentType==="dumbbell"):pool;
+  };
+  const wrapUp=(cs,skipped)=>{
+    const exs=activeWorkout.exercises, allDone=(e)=>setDone(e,cs).every(Boolean);
+    if(!exs.every(e=>skipped.has(e.id)||allDone(e))) return false;
+    if(bonusCandidates().length){ stopRest(); setModal("bonus"); return true; }
+    if(!exs.every(allDone)) return false;
+    stopRest(); setTimeout(()=>finishWorkoutWithState(cs),100); return true;
+  };
+  const addBonus=()=>{
+    const list=bonusCandidates(), def=list[Math.floor(Math.random()*list.length)];
+    const {sets,reps}=activeWorkout.exercises[0];
+    const iMode=activeWorkout.templateId.startsWith("db_")?undefined:activeWorkout.intensityMode;
+    const bonus=makeWorkoutEx(def.id,def,sets,reps,computeWeightForEx(def.id,def,iMode));
+    setActiveWorkout(p=>({...p,exercises:[...p.exercises,bonus],setRepsMap:{...p.setRepsMap,[def.id]:Array(sets).fill(reps)}}));
+    setBonusExIds(p=>[...p,def.id]);
+    setCurrentExIdx(activeWorkout.exercises.length); setSelSet(null); setModal(null);
+  };
   const toggleSet=(exId,i)=>{
         const key=`${exId}_${i}`, was=!!completedSets[key], ns={...completedSets,[key]:!was};
     setCompletedSets(ns); setSelSet(null);
     if(was) return;
     const exs=activeWorkout.exercises;
-    if(exs.every(e=>setDone(e,ns).every(Boolean))){ stopRest(); setTimeout(()=>finishWorkoutWithState(ns),100); return; }
-    const doneEx=exs.find(e=>e.id===exId), cur=exs[currentExIdx];
+    if(wrapUp(ns,new Set([...skippedExIds].filter(id=>id!==exId)))) return;    const doneEx=exs.find(e=>e.id===exId), cur=exs[currentExIdx];
     if(setDone(doneEx,ns).every(Boolean)) setDeferredExIds(p=>p.filter(id=>id!==exId));
     if(exId===cur.id&&setDone(cur,ns).every(Boolean)){
       stopRest();
@@ -641,6 +683,7 @@ function App(){
     setActiveWorkout(p=>({...p,exercises:p.exercises.map(e=>e.id===oldExId?newExObj:e),setRepsMap:{...p.setRepsMap,[newExId]:p.setRepsMap[oldExId]||Array(oldEx.sets).fill(oldEx.reps)}}));
     const move=(p)=>{ const n={...p}; for(let i=0;i<oldEx.sets;i++){ if(n[`${oldExId}_${i}`]!==undefined) n[`${newExId}_${i}`]=n[`${oldExId}_${i}`]; delete n[`${oldExId}_${i}`]; } return n; };
         setCompletedSets(move);
+    setBonusExIds(p=>p.map(id=>id===oldExId?newExId:id));
     setPerSetData(p=>{ const n=move(p); for(let i=0;i<oldEx.sets;i++){ const k=`${newExId}_${i}`; if(n[k]&&!completedSets[`${oldExId}_${i}`]) n[k]={reps:n[k].reps}; } return n; });    setModal(null); showToast(newDef.name+" swapped in");
   };
   const applyEquipChange=(exId)=>{
@@ -657,9 +700,9 @@ function App(){
   const skipCurrent=()=>{
     const ex=activeWorkout.exercises[currentExIdx], ns=new Set([...skippedExIds,ex.id]);
     const ni=findNext(activeWorkout.exercises,completedSets,currentExIdx,deferredExIds,ns);
-    setModal(null); setSkippedExIds(ns);
-    if(ni>=0) setCurrentExIdx(ni); else showToast("Last exercise. Use Finish workout.");
-  };
+        setModal(null); setSkippedExIds(ns);
+    if(wrapUp(completedSets,ns)) return;
+    if(ni>=0)  };
 
   const saveNewExercise=async(addTo)=>{
     if(!newEx.name.trim()) return;
@@ -842,9 +885,16 @@ function App(){
       </Dialog>
     );
     if(activeWorkout&&screen==="workout"){
-      const ex=activeWorkout.exercises[currentExIdx];
-      if(modal==="quit") return (
+            const ex=activeWorkout.exercises[currentExIdx];
+      if(modal==="bonus") return (
         <Dialog>
+          <div className="cap center-t">Workout complete</div>
+          <div className="h center-t mt8">Still got gas in the tank?</div>
+          <button className="btn btn-pri mt24" onClick={addBonus}>One more</button>
+          <button className="btn btn-sec mt8" onClick={()=>{ setModal(null); finishWorkoutWithState(completedSets); }}>I'm done</button>
+        </Dialog>
+      );
+      if(modal==="quit") return (        <Dialog>
           <div className="h">Quit workout?</div>
           <div className="mt8" style={{color:"var(--muted)"}}>{totalDone>0?`You've completed ${totalDone} set${totalDone!==1?"s":""}. Progress won't be saved.`:"Progress won't be saved."}</div>
           <button className="btn btn-pri mt24" onClick={()=>setModal(null)}>Keep going</button>
@@ -1012,8 +1062,7 @@ function App(){
     const wText=(i)=>{ const k=`${ex.id}_${i}`, w=perSetData[k]?.weight??ex.weight; return ex.unit==="secs"?"":ex.unit==="reps"?"BW":`${num(w)} ${unitLbl(ex.unit)}`; };
     const repsOf=(i)=>perSetData[`${ex.id}_${i}`]?.reps??setRepsArr[i];
         const mainLabel=nextIdx>=0?"Next exercise":"Finish workout";
-    const mainAction=()=>{ if(nextIdx>=0) setCurrentExIdx(nextIdx); else finishWorkoutWithState(completedSets); };
-    return (
+    const mainAction=()=>{ if(nextIdx>=0) setCurrentExIdx(nextIdx); else if(!wrapUp(completedSets,skippedExIds)) finishWorkoutWithState(completedSets); };    return (
       <div className="app has-pin">{Overlays}
         <div className="band">
           <Nav
