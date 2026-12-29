@@ -1,4 +1,4 @@
-# IRONFORM — Handoff v19
+# IRONFORM — Handoff v20
 
 ## App Overview
 Single-file PWA. React (UMD/Babel, no build step), Firebase Auth + Firestore. Mobile-first (iOS home screen PWA). **Production file: `redesign.html`.**
@@ -31,7 +31,7 @@ Single-file PWA. React (UMD/Babel, no build step), Firebase Auth + Firestore. Mo
 Also: `custom_builder`, `goals`, `history`, `profile`, `exercise_db`.
 **Removed in redesign:** `food_log`.
 
-All sheets/dialogs are driven by a single `modal` string: `dumbbell`, `addEx`, `create`, `goal`, `editor`, `addTpl`, `exDef`, `delWorkout`, `quit`, `more`, `swap`, `equip`, `note`. The rest-timer dialog is separate (driven by `restTimer`).
+All sheets/dialogs are driven by a single `modal` string: `dumbbell`, `addEx`, `create`, `goal`, `editor`, `addTpl`, `exDef`, `delWorkout`, `quit`, `more`, `swap`, `equip`, `note`, `bonus`. The rest-timer dialog is separate (driven by `restTimer`).
 
 ---
 
@@ -45,6 +45,7 @@ All sheets/dialogs are driven by a single `modal` string: `dumbbell`, `addEx`, `
 | `perSetData` | `{ "${exId}_${setIdx}": { weight, reps } }` |
 | `selSet` | `{ id, i }` of the set selected for weight editing; `null` = next unfinished set. Reset on set toggle and launch |
 | `skippedExIds` | `Set<exId>` — reset on launch/cancel |
+| `bonusExIds` | Exercises added by the bonus prompt; reset on launch. Not part of the "Keep these?" prompt |
 | `deferredExIds` | "come back later" queue |
 | `midWorkoutAddedExIds` | Exercises added after launch (and preview extras not already in `templateExtras`); drives the "Keep these?" prompt |
 | `modal` | String key of the open sheet/dialog (see Screens) |
@@ -68,10 +69,13 @@ All sheets/dialogs are driven by a single `modal` string: `dumbbell`, `addEx`, `
 - **`safeProgressWeight(current, goal, weeksSince, unit)`** — per-week cap; units: `lbs:10, reps:2, secs:15`
 - **`launchWorkout(tmpl, extras, removed, sets, reps, orderedIds, iMode)`** — builds list, injects one random `CORE_EX_IDS` entry (not for dumbbell templates). If the pick is `cable_ab_twist`, `pallof_press` is also added. Default mode `"building"`.
 - **`launchCustomWorkout`** — builds from `customExIds` with `previewSets/Reps` and current `intensityMode`
-- **`launchDumbbellWorkout(tmplId)`** — fixed 3×10, 60s rest, no core injection, no preset preview. Weights = `computeWeightForEx` (no mode) ÷ 3, rounded to nearest 5, floor 5 (inlined; `computeWeightForExDB` no longer exists). Stored `intensityMode:"grind"` (legacy label; not a key in `INTENSITY_MODES`).
+- **`launchDumbbellWorkout(tmplId)`** — fixed 3×10, 60s rest, no core injection, no preset preview. Weights = `computeWeightForEx` (no mode) rounded to nearest 5, floor 5. Stored `intensityMode:"grind"` (legacy label; not a key in `INTENSITY_MODES`).
 - **`flipOrder`** (preview) — reverses the order of all non-Legs/non-Core exercises; Legs and Core exercises stay pinned at the end in their current relative order. Applies to the current list including manual reordering; tapping again reverses back. Session-only (stored in `previewOrder`).
-- **`finishWorkoutWithState`** — builds record, stamps `skipped:true`, detects PRs and matched goals; guarded by `isFinishingRef`. Saved `ex.weight` = heaviest completed set (lightest for assisted), via `topWeight`
+- **`finishWorkoutWithState`** — builds record, stamps `skipped:true`, detects PRs and matched goals; guarded by `isFinishingRef`. Bonus exercises with no completed sets are not saved. Saved `ex.weight` = heaviest completed set (lightest for assisted), via `topWeight`
 - **`toggleSet`** — mark/unmark; on exercise completion auto-advances via `findNext` (150ms), else starts rest timer; auto-finishes when all sets done
+- **`wrapUp(cs, skipped)`** — runs when every exercise is done or skipped (from `toggleSet`, `skipCurrent`, and the pinned Finish button). Opens the `bonus` dialog if candidates remain; otherwise auto-finishes only if all sets are done
+- **`bonusCandidates`** — exercises not already in the workout. Push/Pull/Legs use `BONUS_POOLS`; dumbbell days use the same split's pool filtered to dumbbell; Custom uses the workout's categories, excluding Core
+- **`addBonus`** — appends a random candidate with the first exercise's sets/reps and jumps to it
 - **`adjustSetWeight(exId, setIdx, delta)`** — applies the delta to that set and carries it to later unfinished sets; on a completed set, changes only that set. Writes `perSetData` only
 - **`addExToActiveWorkout`**, **`addSet`** (new set inherits the last set's weight), **`removeSet`**, **`swapExercise`** (migrates `completedSets`/`perSetData` keys; drops weights on unfinished sets), **`deferCurrent`**, **`skipCurrent`**
 - **`addExToActiveWorkout` / `swapExercise`** compute weight with `activeWorkout.intensityMode`
@@ -94,7 +98,7 @@ All sheets/dialogs are driven by a single `modal` string: `dumbbell`, `addEx`, `
 ---
 
 ## Exercise System
-- 52 built-ins across Chest/Back/Legs/Shoulders/Arms/Core + custom exercises in Firestore
+- 65 built-ins across Chest/Back/Legs/Shoulders/Arms/Core + custom exercises in Firestore
 - `allExercises` = `BUILTIN_EXERCISES` + `builtinOverrides` + `customExs` (merged at render)
 - Equipment types: `barbell`, `dumbbell`, `cable`, `assisted`, `machine`, `bodyweight`
 - `getBigInc` (large weight button): barbell 2.5, assisted 2.5, **cable 2.5 (was 5)**, dumbbell 5; machine/bodyweight use `ex.increment`
@@ -106,6 +110,9 @@ All sheets/dialogs are driven by a single `modal` string: `dumbbell`, `addEx`, `
 ### Added this session
 - `decline_reverse_crunch` — Decline Reverse Crunch, Core, bodyweight reps
 - `pallof_press` — Pallof Press, Core, cable, 15 lb, increment 5
+
+### Added for bonus pools
+`push_up`, `arnold_press`, `front_raise`, `skull_crusher`, `oh_tricep_ext`, `straight_arm_pulldown`, `reverse_fly`, `incline_db_curl`, `ez_bar_curl`, `lunges`, `goblet_squat`, `bulgarian_split_squat`, `hip_thrust`. Skull Crusher and EZ Bar Curl use a 25 lb bar.
 
 ### Built-in Exercises of Note
 - **Plank** — Core, bodyweight, `unit:"secs"`, default 30s
@@ -177,6 +184,7 @@ Dumbbell templates (`dumbbell:true` — excluded from home list and core injecti
 - Sets are logged by tapping the circle/label (`set-l` button) on any row; tapping a completed set un-completes it. **The "Complete set" button was removed.** The bottom pinned button appears only when the current exercise has no sets left, as "Next exercise" (or "Finish workout" when nothing remains).
 - **More** sheet: Come back later, Skip exercise, Add set, Remove last set, Add exercise, Swap exercise, Change equipment, Set a goal, Add note, Finish workout
 - **Rest dialog:** 72px countdown / "Go"; progress bar fills left to right as time elapses; shows next set and weight
+- **Bonus dialog:** "Still got gas in the tank?" with **One more** / **I'm done**, shown in place of the final rest timer. Repeats after each bonus exercise until "I'm done" or the pool runs out. Finishing from More skips it
 
 ## Summary Screen
 Stats (exercises, sets done, PRs, volume), "Keep these?" row to add mid-workout additions to the template, goals reached, exercise list with PR marks.
@@ -216,6 +224,8 @@ The 2.11.x Food Log (home button, `food_log` screen, History tab) is not in the 
 - **`has-pin` padding** remains on the workout screen when the pinned button is hidden (extra blank space at the bottom).
 - Stored weights can now be quarter-pound values (e.g. 132.25) from the .25 buttons; `num()` displays up to 2 decimals.
 - **Ramped sets** — "Last time" shows the first set's weight and reps; PRs, goals and next-session progression use the saved top-set weight. Editing a past workout applies the same top-set rule.
+- **Dumbbell weights logged before the ÷3 fix** may be too low; correct once by hand during a workout. Never-logged exercises now start at their full default
+- **Bonus pools** — Legs includes `squat` and `rdl`, which only come up if removed on the preview. Dumbbell days have small pools
 
 ---
 
